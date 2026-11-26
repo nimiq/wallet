@@ -9,7 +9,7 @@ j
                 :key="'node-' + index"
                 class="node"
                 theme="inverse"
-                :container="_self"
+                :container="container$"
                 :preferredPosition="getPreferredTooltipPosition(node)"
                 :margin="{ left: 12, top: 12, right: 12, bottom: 12 }"
                 :style="`transform: translate(${Math.floor(node.x * scale)}px, ${Math.floor(node.y * scale)}px);`"

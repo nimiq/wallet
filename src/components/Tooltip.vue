@@ -28,7 +28,7 @@
 </template>
 
 <script lang="ts">
-import Vue, { computed, defineComponent, getCurrentInstance, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, defineComponent, onMounted, onUnmounted, PropType, ref, watch } from 'vue';
 import { nextTick } from '@/lib/nextTick';
 import AlertTriangleIcon from './icons/AlertTriangleIcon.vue';
 
@@ -47,7 +47,9 @@ export enum TooltipThemes {
     INVERSE = 'inverse',
 }
 
-export type TooltipContainer = Vue | { $el: HTMLElement };
+// An element, or a component instance or other object whose $el is the element. The element is looked up when needed,
+// so that a component that is not mounted yet can be passed.
+export type TooltipContainer = Element | { $el?: Element | null };
 
 type TooltipPosition = TooltipVerticalPosition | TooltipHorizontalPosition;
 
@@ -64,7 +66,7 @@ const Tooltip = defineComponent({
         /**
          * Container within which the tooltip should be positioned if possible.
          */
-        container: Object as () => TooltipContainer,
+        container: [Object, Element] as PropType<TooltipContainer | null>,
         disabled: Boolean,
         noFocus: Boolean,
         /**
@@ -125,7 +127,10 @@ const Tooltip = defineComponent({
     },
     emits: ['hide', 'show', 'click'],
     setup(props, context) {
-        const { proxy: vm } = getCurrentInstance()!;
+        let isMounted = false;
+        const mounted = new Promise<void>((resolve) => {
+            onMounted(resolve);
+        });
 
         const tooltipTrigger$ = ref<HTMLAnchorElement | null>(null);
         const tooltipBox$ = ref<HTMLDivElement | null>(null);
@@ -156,16 +161,43 @@ const Tooltip = defineComponent({
         }));
 
         onMounted(() => {
+            isMounted = true;
             // Manually trigger an update instead of using immediate watchers to avoid unnecessary initial double
             // updates
-            setContainer(props.container);
+            setContainer();
         });
 
         onUnmounted(() => {
-            if (props.container && props.container.$el) {
-                props.container.$el.removeEventListener('scroll', updatePosition);
-            }
+            setScrollListenerElement(null);
         });
+
+        function getContainerElement(): HTMLElement | null {
+            const { container } = props;
+            if (!container) return null;
+            return (
+                ((container instanceof Element ? container : container.$el) as HTMLElement | null | undefined) || null
+            );
+        }
+
+        // The container element whose scroll events we listen to, if it is scrollable.
+        let scrollListenerElement: HTMLElement | null = null;
+        let checkedScrollContainerElement: HTMLElement | null = null;
+        function setScrollListenerElement(element: HTMLElement | null) {
+            if (scrollListenerElement === element) return;
+            if (scrollListenerElement) scrollListenerElement.removeEventListener('scroll', updatePosition);
+            scrollListenerElement = element;
+            if (scrollListenerElement) scrollListenerElement.addEventListener('scroll', updatePosition);
+        }
+        // In case the container is scrollable add a scroll listener. This should be called within a
+        // requestAnimationFrame, as it takes measurements.
+        function checkContainerScrollable() {
+            const containerElement = getContainerElement();
+            if (!containerElement || containerElement === checkedScrollContainerElement) return;
+            checkedScrollContainerElement = containerElement;
+            if (containerElement.scrollHeight !== containerElement.offsetHeight) {
+                setScrollListenerElement(containerElement);
+            }
+        }
 
         function show() {
             if (props.disabled) return;
@@ -201,32 +233,27 @@ const Tooltip = defineComponent({
                 lastToggle = Date.now();
                 context.emit('show');
             }
-            if (!vm.$el) {
+            if (!isMounted) {
                 // wait until we're mounted
-                await new Promise((resolve) => {
-                    vm.$once('hook:mounted', resolve);
-                });
+                await mounted;
             }
 
-            const { container } = props;
-            if (container) {
-                if (!container.$el && container instanceof Vue) {
-                    // wait until container is mounted if it's a Vue instance
-                    await new Promise((resolve) => {
-                        (container as Vue).$once('hook:mounted', resolve);
-                    });
-                    if (container !== props.container) return; // container changed; update was called again
-                }
-
+            if (props.container) {
                 await new Promise<void>((resolve) => {
                     requestAnimationFrame(() => {
                         // avoid potential forced layouting / reflow by taking measurements within a
                         // requestAnimationFrame (see https://gist.github.com/paulirish/5d52fb081b3570c81e3a#appendix)
-                        const leftMargin = getMargin(TooltipHorizontalPosition.LEFT);
-                        const rightMargin = getMargin(TooltipHorizontalPosition.RIGHT);
+                        const containerElement = getContainerElement();
+                        if (containerElement) {
+                            // In case the container was not mounted yet when it was set.
+                            checkContainerScrollable();
 
-                        maxWidth.value = (container.$el as HTMLElement).offsetWidth - leftMargin - rightMargin;
-                        if (props.autoWidth) width.value = maxWidth.value;
+                            const leftMargin = getMargin(TooltipHorizontalPosition.LEFT);
+                            const rightMargin = getMargin(TooltipHorizontalPosition.RIGHT);
+
+                            maxWidth.value = containerElement.offsetWidth - leftMargin - rightMargin;
+                            if (props.autoWidth) width.value = maxWidth.value;
+                        }
                         resolve();
                     });
                 });
@@ -253,9 +280,9 @@ const Tooltip = defineComponent({
             // Get the container and trigger bounding rectangles for position calculations.
             // Note that in this method we do not need to use requestAnimationFrame to avoid reflows, as the method is
             // already called as a scroll event listener or manually in update after a reflow.
-            const { container } = props;
+            const containerElement = getContainerElement();
             const triggerBoundingRect = tooltipTrigger$.value!.getBoundingClientRect();
-            const containerBoundingRect = container && container.$el ? container.$el.getBoundingClientRect() : null;
+            const containerBoundingRect = containerElement ? containerElement.getBoundingClientRect() : null;
             const containerMargins = {
                 [TooltipVerticalPosition.TOP]: getMargin(TooltipVerticalPosition.TOP),
                 [TooltipHorizontalPosition.RIGHT]: getMargin(TooltipHorizontalPosition.RIGHT),
@@ -365,7 +392,7 @@ const Tooltip = defineComponent({
                 positionCssClass.value = `position-${primary}-${secondary || 'center'}`;
             };
 
-            if (container && containerBoundingRect) {
+            if (containerBoundingRect) {
                 // If the container and containerBoundingRect are available, calculate bounds and fitting conditions.
                 // Calculate the difference between the trigger and container bounding rectangles
                 const calculateAvailableSpace = (dir: 'left' | 'right' | 'top' | 'bottom') =>
@@ -415,25 +442,15 @@ const Tooltip = defineComponent({
             }
         }
 
-        async function setContainer(newContainer?: TooltipContainer, oldContainer?: TooltipContainer) {
-            if (oldContainer && oldContainer.$el) {
-                oldContainer.$el.removeEventListener('scroll', updatePosition);
-            }
+        async function setContainer() {
+            setScrollListenerElement(null);
+            checkedScrollContainerElement = null;
 
-            if (newContainer) {
-                if (!newContainer.$el && newContainer instanceof Vue) {
-                    // wait until container is mounted if it's a Vue instance
-                    await new Promise((resolve) => {
-                        (newContainer as Vue).$once('hook:mounted', resolve);
-                    });
-                    if (newContainer !== props.container) return; // container changed
-                }
-                // In case the container is scrollable add a listener
+            if (props.container) {
+                // If the container is not mounted yet, the check is repeated in update, when the tooltip is shown.
                 await new Promise<void>((resolve) => {
                     requestAnimationFrame(() => {
-                        if (newContainer.$el.scrollHeight !== (newContainer.$el as HTMLElement).offsetHeight) {
-                            newContainer.$el.addEventListener('scroll', updatePosition);
-                        }
+                        checkContainerScrollable();
                         resolve();
                     });
                 });
@@ -444,7 +461,7 @@ const Tooltip = defineComponent({
 
         function getMargin(position: TooltipPosition) {
             if (props.margin && props.margin[position] !== undefined) return props.margin[position]!;
-            const containerEl = props.container && props.container.$el ? (props.container.$el as HTMLElement) : null;
+            const containerEl = getContainerElement();
             if (!containerEl) return 0;
             return parseInt(window.getComputedStyle(containerEl, null).getPropertyValue(`padding-${position}`), 10);
         }
@@ -468,7 +485,10 @@ const Tooltip = defineComponent({
 
         watch(isShown, (newValue) => update(newValue));
         watch(() => props.preferredPosition, updatePosition);
-        watch(() => props.container, setContainer);
+        watch(
+            () => props.container,
+            () => setContainer(),
+        );
 
         return {
             TooltipThemes,

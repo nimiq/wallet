@@ -1,5 +1,5 @@
 <template>
-    <div class="flagged-address-warning flex-column">
+    <div class="flagged-address-warning flex-column" ref="root$">
         <PageBody class="flex-column nq-orange-bg">
             <AlertTriangleIcon class="alert-triangle-icon" />
             <label>{{ $t('Flagged Address') }}</label>
@@ -23,7 +23,7 @@
                         : ''
                 }}
                 <Tooltip
-                    :container="_self"
+                    :container="root$"
                     theme="inverse"
                     autoWidth
                     :margin="{
@@ -50,7 +50,7 @@
 
 <script lang="ts">
 import { CryptoCurrency } from '@nimiq/utils';
-import { defineComponent, computed } from 'vue';
+import { defineComponent, computed, ref } from 'vue';
 import type { FlaggedAddressInfo } from '../composables/useFlaggedAddressCheck';
 import { useWindowSize } from '../composables/useWindowSize';
 import { i18n } from '../i18n/i18n-setup';
@@ -86,6 +86,7 @@ export default defineComponent({
     },
     emits: [Events.ABORT, Events.CONTINUE],
     setup(props, { emit }) {
+        const root$ = ref<HTMLDivElement | null>(null);
         const { width: windowWidth } = useWindowSize();
         const addressFormat = computed(() => {
             switch (props.info.chain) {
@@ -113,6 +114,7 @@ export default defineComponent({
         }
 
         return {
+            root$,
             windowWidth,
             addressFormat,
             translatedType,

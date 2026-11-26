@@ -1,5 +1,5 @@
 <template>
-    <div class="swap-sepa-funding-instructions">
+    <div class="swap-sepa-funding-instructions" ref="root$">
         <transition name="fade" mode="out-in">
             <div class="flex-column" v-if="page === Pages.PAYMENT_DETAILS">
                 <div class="row flex-row">
@@ -22,7 +22,7 @@
                         </Copyable>
                         <Tooltip
                             preferredPosition="top left"
-                            :container="_self"
+                            :container="root$"
                             theme="inverse"
                             :styles="{ width: '35rem' }"
                         >
@@ -68,7 +68,7 @@
                     <span class="text">{{ $t('Your transaction must be SEPA Instant') }}</span>
                     <Tooltip
                         preferredPosition="top left"
-                        :container="_self"
+                        :container="root$"
                         theme="inverse"
                         :styles="{ width: '35rem' }"
                     >
@@ -199,6 +199,7 @@ export default defineComponent({
     },
     emits: [Events.CANCEL, Events.PAID],
     setup(props, context) {
+        const root$ = ref<HTMLDivElement | null>(null);
         const page = ref(Pages.PAYMENT_DETAILS);
 
         function onCancel() {
@@ -246,6 +247,7 @@ export default defineComponent({
         const showCancelConfirmation = ref(false);
 
         return {
+            root$,
             page,
             Pages,
             onCancel,

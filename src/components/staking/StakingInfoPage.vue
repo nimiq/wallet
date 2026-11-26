@@ -1,5 +1,5 @@
 <template>
-    <div class="staking-info-page flex-column">
+    <div class="staking-info-page flex-column" ref="root$">
         <PageHeader :backArrow="false">
             <template v-if="validator">
                 {{ $t('Staking overview') }}
@@ -31,7 +31,7 @@
                     <Tooltip
                         :disabled="!isStakeDeactivating && !pendingOperation"
                         preferredPosition="bottom left"
-                        :container="_self"
+                        :container="root$"
                         class="adjust-stake"
                     >
                         <template #trigger>
@@ -348,6 +348,7 @@ type Reward = {
 export default defineComponent({
     emits: ['selectValidator', 'adjust-stake', 'switch-validator', 'statusChange'],
     setup(props, context) {
+        const root$ = ref<HTMLDivElement | null>(null);
         const { $t } = useI18n();
         const { activeAddress, activeAddressInfo } = storeToRefs(useAddressStore());
         const {
@@ -850,6 +851,7 @@ export default defineComponent({
         }
 
         return {
+            root$,
             // NOW,
             // MONTH,
             graphUpdate,

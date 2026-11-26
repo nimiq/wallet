@@ -1,6 +1,7 @@
 <template>
     <Modal
         class="swap-modal"
+        ref="root$"
         :showOverlay="!!swap || addressListOverlayOpened || kycOverlayOpened || stablecoinMaintenanceOverlayOpened"
         :emitClose="true"
         @close="onClose"
@@ -69,7 +70,7 @@
                             :serviceSwapFeeFiat="serviceSwapFeeFiat"
                             :serviceSwapFeePercentage="serviceSwapFeePercentage"
                             :currency="currency"
-                            :container="_self"
+                            :container="root$"
                         >
                             <template #trigger>
                                 <div class="flex-row" :class="{ 'high-fees': isHighRelativeFees }">
@@ -117,7 +118,7 @@
                         <Tooltip
                             :styles="{ width: '28.75rem' }"
                             preferredPosition="bottom left"
-                            :container="_self"
+                            :container="root$"
                             class="limits-tooltip"
                             :class="{ 'kyc-connected': kycUser }"
                             ref="limitsTooltip$"
@@ -442,6 +443,7 @@ export default defineComponent({
         },
     },
     setup(props) {
+        const root$ = ref<{ $el: Element } | null>(null);
         const { config } = useConfig();
 
         const { $t } = useI18n();
@@ -2019,6 +2021,7 @@ export default defineComponent({
         });
 
         return {
+            root$,
             limitsTooltip$,
             onClose,
             leftAsset,

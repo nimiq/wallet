@@ -1,5 +1,5 @@
 <template>
-    <div class="account-overview">
+    <div class="account-overview" ref="root$">
         <div
             v-if="activeAccountInfo && activeAccountInfo.type === AccountType.BIP39 && !activeAccountInfo.fileExported"
             class="backup-warning file nq-orange-bg flex-row"
@@ -78,7 +78,7 @@
                     "
                     class="nim-btc-swap-button"
                     ref="nimBtcSwapTooltip$"
-                    :container="_self"
+                    :container="root$"
                     preferredPosition="top"
                     noFocus
                 >
@@ -116,7 +116,7 @@
                     class="nim-usdc-swap-button"
                     :class="{ 'stablecoin-tooltip': !stablecoin }"
                     ref="nimUsdcSwapTooltip$"
-                    :container="_self"
+                    :container="root$"
                     preferredPosition="top"
                     noFocus
                 >
@@ -201,7 +201,7 @@
                     class="btc-usdc-swap-button"
                     :class="{ 'stablecoin-tooltip': !stablecoin }"
                     ref="btcUsdcSwapTooltip$"
-                    :container="_self"
+                    :container="root$"
                     preferredPosition="top"
                     noFocus
                 >
@@ -403,6 +403,7 @@ import Tooltip from '../Tooltip.vue';
 export default defineComponent({
     name: 'account-overview',
     setup() {
+        const root$ = ref<HTMLDivElement | null>(null);
         const router = useRouter();
         const { activeAccountInfo, activeAccountId, activeCurrency, hasBitcoinAddresses, hasPolygonAddresses } =
             storeToRefs(useAccountStore());
@@ -521,6 +522,7 @@ export default defineComponent({
         // const { totalAccountStake } = useStakingStore();
 
         return {
+            root$,
             stablecoin,
             activeAccountInfo,
             AccountType,

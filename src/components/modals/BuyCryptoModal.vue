@@ -1,6 +1,7 @@
 <template>
     <Modal
         class="buy-crypto-modal"
+        ref="root$"
         :class="{ 'wider-overlay': !!swap }"
         :showOverlay="page === Pages.BANK_CHECK || addressListOpened || kycOverlayOpened || !!swap"
         :emitClose="true"
@@ -39,7 +40,7 @@
                     {{ $t('Buy Crypto') }}
                     <template #more>
                         <div class="pills flex-row">
-                            <Tooltip :styles="{ width: '25.5rem' }" preferredPosition="bottom right" :container="_self">
+                            <Tooltip :styles="{ width: '25.5rem' }" preferredPosition="bottom right" :container="root$">
                                 <template #trigger>
                                     <div v-if="activeCurrency === CryptoCurrency.NIM" class="pill exchange-rate">
                                         1 NIM =
@@ -68,7 +69,7 @@
                                 :serviceSwapFeeFiat="fiatFees.serviceSwapFeeFiat"
                                 :serviceSwapFeePercentage="fiatFees.serviceSwapFeePercentage"
                                 :currency="selectedFiatCurrency"
-                                :container="_self"
+                                :container="root$"
                             >
                                 <template #trigger>
                                     <div class="pill fees flex-row" :class="{ 'high-fees': fiatFees.isHigh }">
@@ -81,7 +82,7 @@
                             <Tooltip
                                 :styles="{ width: '28.75rem' }"
                                 preferredPosition="bottom left"
-                                :container="_self"
+                                :container="root$"
                                 class="limits-tooltip"
                                 :class="{ 'kyc-connected': kycUser }"
                             >
@@ -455,6 +456,7 @@ const ESTIMATE_UPDATE_DEBOUNCE_DURATION = 500; // ms
 
 export default defineComponent({
     setup() {
+        const root$ = ref<{ $el: Element } | null>(null);
         const { activeAccountInfo, activeCurrency, hasBitcoinAddresses } = storeToRefs(useAccountStore());
         const { activeAddressInfo, activeAddress } = storeToRefs(useAddressStore());
         const { exchangeRates } = storeToRefs(useFiatStore());
@@ -984,6 +986,7 @@ export default defineComponent({
         );
 
         return {
+            root$,
             eurAmountInput$,
             addressListOpened,
             onClose,

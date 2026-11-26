@@ -1,5 +1,5 @@
 <template>
-    <PageFooter class="polygon-warning-footer">
+    <PageFooter class="polygon-warning-footer" ref="root$">
         <div class="nq-text-s" :class="[level, level === 'info' ? 'nq-light-blue' : 'nq-orange']">
             {{
                 type === 'sending'
@@ -11,7 +11,7 @@
                       : $t('Funds sent from non-Polygon {ticker} addresses could be permanently lost!', { ticker })
             }}
             <Tooltip
-                :container="_self"
+                :container="root$"
                 autoWidth
                 :margin="{
                     left: Math.min(88, 0.18 * windowWidth),
@@ -49,7 +49,7 @@
 
 <script lang="ts">
 import { storeToRefs } from 'pinia';
-import { computed, defineComponent } from 'vue';
+import { computed, defineComponent, ref } from 'vue';
 import { useWindowSize } from '../composables/useWindowSize';
 import { useAccountSettingsStore } from '../stores/AccountSettings';
 import InfoCircleSmallIcon from './icons/InfoCircleSmallIcon.vue';
@@ -70,12 +70,14 @@ export default defineComponent({
         },
     },
     setup() {
+        const root$ = ref<{ $el: Element } | null>(null);
         const { width: windowWidth } = useWindowSize();
         const { stablecoin } = storeToRefs(useAccountSettingsStore());
 
         const ticker = computed(() => (stablecoin.value || 'usdc').toUpperCase());
 
         return {
+            root$,
             windowWidth,
             ticker,
         };

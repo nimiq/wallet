@@ -55,7 +55,7 @@ The code base is in a good position: every component with script logic already u
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ----- |
 | `slot="x"` / `slot-scope` → `#x` / `v-slot`. Mostly on `<div>`/`<span>`/`<a>`, which need a `<template #x>` wrapper; many are inside `<i18n>`                                                                                      | 176 in 43 files                                                  | 0     |
 | `::v-deep` / `>>>` → `:deep()` (Vue 2.7's SFC compiler supports `:deep()`)                                                                                                                                                         | 403                                                              | 0     |
-| `<template functional>` → plain template (icons). Done for 79; CircleSpinner, ShieldIcon, TriangleDownIcon, AnimatedLeafIcon and WorldIcon need an audit first (see [findings](#phase-0-findings))                                 | 84 files                                                         | 0     |
+| `<template functional>` → plain template (icons). Done for all 84 (see [findings](#phase-0-findings) for the 5 with own scoped styles)                                                                                             | 84 files                                                         | 0     |
 | Declare `emits` on every component that emits. Vue 3 adds undeclared listeners to `$attrs`, so an emitted `click`/`input`/`change` also binds as a native listener on the root element and fires twice. Vue 2.7 accepts the option | ~63 files                                                        | 0     |
 | Transition classes `-enter` / `-leave` → `-enter-from` / `-leave-from`. In Phase 0, write both selectors                                                                                                                           | ~45 rules in 18 files                                            | 0     |
 | Custom `v-model`: `value` prop + `input` event → `modelValue` + `update:modelValue`. In Phase 0 via the `model: { prop, event }` option                                                                                            | 10 components                                                    | 0     |
@@ -63,7 +63,9 @@ The code base is in a good position: every component with script logic already u
 | `() => import('…vue')` in `components:` → `defineAsyncComponent` (exported by Vue 2.7)                                                                                                                                             | 3 (`FlaggedAddressWarning`)                                      | 0     |
 | Tooltip: `$parent` passed as container (`Sidebar.vue`, `StakingButton.vue`), `$once('hook:mounted')` (removed in Vue 3), reliance on a component's `$el` (a text node for multi-root components in Vue 3)                          | 3 files                                                          | 0     |
 | `Vue.prototype.$config` → `app.config.globalProperties.$config`, and its type augmentation → `ComponentCustomProperties` (`$config` is used in 17 templates)                                                                       | `main.ts`                                                        | 1     |
-| `Vue.set` / `Vue.delete` → plain assignment / `delete`. Still needed on 2.7 to add keys reactively                                                                                                                                 | 31 in 6 stores                                                   | 1     |
+| `Vue.set` / `Vue.delete` (and `set` imported from `vue` in `storage.ts`) → plain assignment / `delete`. Still needed on 2.7 to add keys reactively                                                                                 | 31 in 6 stores, `storage.ts`                                     | 1     |
+| Tooltip containers must have a single root element, as Vue 3's `$el` is a text node for fragments: Modal, PageFooter, App (Sidebar's `$parent`), AddressOverview (StakingButton's `$parent`) and the components passed by ref      | check                                                            | 1     |
+| `vm.$watch` in SelectBar and SliderToggle relies on Vue 2's scheduler timing for watchers triggered during setup (see the comments there); check the timing on Vue 3                                                               | 2                                                                | 1     |
 | `.native` modifier → remove (requires `emits` from Phase 0)                                                                                                                                                                        | ~25 in 16 files                                                  | 1     |
 | `$listeners` → remove (merged into `$attrs` in Vue 3); `v-on="$listeners"` lines go away                                                                                                                                           | 45 in 44 files (incl. 24 icons from Phase 0)                     | 1     |
 | Remove the `model: { prop: 'modelValue', event: 'update:modelValue' }` options added in Phase 0                                                                                                                                    | 10                                                               | 1     |
@@ -82,11 +84,11 @@ The code base is in a good position: every component with script logic already u
 These do not show up as compile errors and are the main risk of the migration:
 
 1. **Proxies over class instances.** Vue 2 only made plain objects and arrays reactive. Vue 3's `reactive()` also wraps
-   class instances, for example `@nimiq/core` objects, ethers `BigNumber`, bitcoinjs objects stored in Pinia state.
-   This breaks `===` comparisons with the raw object, `Map`/`Set` lookups and classes with `#private` fields. Such
-   values should be stored with `markRaw()` or in `shallowRef()`; `markRaw` already exists in 2.7.
-2. **Array watchers.** In Vue 3, `watch(arrayRef, …)` only fires when the array is replaced, not on in-place mutation,
-   unless `deep: true` is set. All ~154 `watch(` calls need a review.
+   class instances, Maps and Sets. This breaks `===` comparisons with the raw object, `Map`/`Set` lookups and classes
+   with `#private` fields. Addressed in Phase 0 (see findings); new code should keep such values in `shallowRef()` or
+   mark them with `markRaw()`.
+2. **Array watchers.** Resolved: Vue 2.7's `watch()` is a port of Vue 3's and already only calls back when the value was
+   replaced (or with `deep`), so in-place mutations did not trigger the callbacks on 2.7 either.
 3. **`false` attribute values.** On non-boolean attributes (`aria-*`, `data-*`, `draggable`, …), `false` is now
    rendered as `"false"` instead of removing the attribute.
 4. **Teleport and tooltips.** Tooltip positioning relies on container components and their `$el`; Teleport changes the
@@ -114,10 +116,10 @@ mechanical ones can be done by script.
    `useRouter`/`useRoute` from `vue-router/composables`. In Phase 1 only the import path changes.
 6. **Vue-2-only libraries:** replace `@adapttive/vue-markdown` (markdown library + sanitized `v-html`) and
    `v-click-outside` (own directive that defines both Vue 2 and Vue 3 hook names, or VueUse).
-7. **Tooltip:** accept an element (or a template ref) as container instead of a component instance, remove `$parent`
-   from callers and the `hook:mounted` events.
-8. **Reactivity hardening:** `markRaw()` / `shallowRef()` for class instances in stores; review array watchers and add
-   `deep: true` where in-place mutation must trigger.
+7. **Tooltip:** accept an element (or a template ref) as container instead of a component instance, replace `_self`
+   with root refs and drop the `hook:mounted` events. Done; `$parent` stays, as Vue 3 still has it.
+8. **Reactivity hardening:** `markRaw()` / `shallowRef()` for class instances and Maps in reactive state. Done; the
+   watcher review turned out to be unnecessary (see risks).
 9. **i18n message test:** a Vitest test that compiles every message of every `.po` file with vue-i18n's message
    compiler (`@intlify/message-compiler` as a dev dependency), and fixes for the messages it rejects.
 10. ~~**`$config`:** replace the global with `useConfig()` in `App.vue`.~~ Dropped: `$config` is used in 17 templates,
@@ -130,22 +132,21 @@ mechanical ones can be done by script.
 Branch `claude/vue3-phase0`, one commit per step (they can be split into separate PRs). Every commit passes
 `vp check`, `yarn typecheck` and `vp test`.
 
-| Step                                     | Status               | Verification                                                                                                                            |
-| ---------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| 2. `:deep()`                             | done                 | Compiled CSS identical, except 4 selectors in InteractiveShortAddress where the scope attribute moves within the same compound selector |
-| 2. Transition class names                | done                 | CSS diff: only the added `-enter-from` / `-leave-from` selectors                                                                        |
-| 1. Functional templates                  | 79 of 84 done        | Runtime comparison (see below)                                                                                                          |
-| 1. `slot=` → `v-slot`                    | done (116 groups)    | Runtime comparison                                                                                                                      |
-| 1. `filters`, `defineAsyncComponent`     | done                 | Typecheck                                                                                                                               |
-| 3. `emits`                               | done (63 components) | Runtime no-op in 2.7 (the runtime has no `emits` handling); typecheck                                                                   |
-| 4. `v-model`                             | done (10 components) | Runtime comparison incl. interactions (typing an address, search, ButtonGroup, StablecoinSelector)                                      |
-| 5. Router composables                    | done                 | Runtime comparison                                                                                                                      |
-| 6. Vue-2-only libraries                  | done                 | ClickOutside tested in Chromium; markdown output compared with the old component on a sample using all plugins                          |
-| 9. i18n message test                     | done                 | Found and fixed 2 broken Russian placeholders                                                                                           |
-| 11. Virtual scroller fork                | analysed             | See findings                                                                                                                            |
-| 7. Tooltip                               | open                 |                                                                                                                                         |
-| 8. Reactivity hardening                  | open                 |                                                                                                                                         |
-| 1. The 5 remaining functional components | open                 | Needs the audit described in the findings                                                                                               |
+| Step                                 | Status               | Verification                                                                                                                            |
+| ------------------------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 2. `:deep()`                         | done                 | Compiled CSS identical, except 4 selectors in InteractiveShortAddress where the scope attribute moves within the same compound selector |
+| 2. Transition class names            | done                 | CSS diff: only the added `-enter-from` / `-leave-from` selectors                                                                        |
+| 1. Functional templates              | done (84)            | Runtime comparison (see below); for the 5 with own scoped styles an audit of the parent rules (see findings)                            |
+| 1. `slot=` → `v-slot`                | done (116 groups)    | Runtime comparison                                                                                                                      |
+| 1. `filters`, `defineAsyncComponent` | done                 | Typecheck                                                                                                                               |
+| 3. `emits`                           | done (63 components) | Runtime no-op in 2.7 (the runtime has no `emits` handling); typecheck                                                                   |
+| 4. `v-model`                         | done (10 components) | Runtime comparison incl. interactions (typing an address, search, ButtonGroup, StablecoinSelector)                                      |
+| 5. Router composables                | done                 | Runtime comparison                                                                                                                      |
+| 6. Vue-2-only libraries              | done                 | ClickOutside tested in Chromium; markdown output compared with the old component on a sample using all plugins                          |
+| 9. i18n message test                 | done                 | Found and fixed 2 broken Russian placeholders                                                                                           |
+| 11. Virtual scroller fork            | analysed             | See findings                                                                                                                            |
+| 7. Tooltip                           | done                 | Hovered all visible tooltips on 10 routes (desktop and mobile, with a BTC account): identical position, size and max-width              |
+| 8. Reactivity hardening              | done                 | Store state walked at runtime for non-plain values; watcher semantics checked in the 2.7 runtime                                        |
 
 Runtime comparison: production builds of the baseline and the branch, compared with the Phase 2 harness on 42 routes
 (desktop and mobile). The only differences were random radio-group ids.
@@ -153,10 +154,21 @@ Runtime comparison: production builds of the baseline and the branch, compared w
 ### Phase 0 findings
 
 - **Functional components with own scoped styles.** As a functional component, CircleSpinner (28 users), ShieldIcon,
-  TriangleDownIcon, AnimatedLeafIcon and WorldIcon only get their own scope id. As regular components (and in Vue 3
-  anyway), their root also gets the parent's scope id, so parent rules such as `svg { … }` or `.shield-icon { … }`
-  start to match; there are about 70 such candidate rules. Each one needs a check whether it changes the look, and
-  where it does, the selector needs to exclude the component (or the change is accepted).
+  TriangleDownIcon, AnimatedLeafIcon and WorldIcon only got their own scope id. As regular components (and in Vue 3
+  anyway), their root also gets the parent's scope id, so parent rules such as `svg { … }` start to match. A script
+  compiled the consumers' scoped styles and matched them against the components' ancestor chains in the templates.
+  Of the rules that can now match, all but one change nothing: same values as existing `:deep()` rules, `flex-shrink`
+  on fixed-size SVGs, ShieldIcon's own size, or a transition on properties that do not change. The exception was
+  StablecoinSendModal's 50% opacity for the fiat amount's contents, which would also have dimmed the fee loading
+  spinner; it now excludes the spinner. The runtime comparison showed only the predicted `flex-shrink` change, with an
+  unchanged layout.
+- **Tooltip.** `_self` is not available in Vue 3 templates, and the `hook:mounted` events and the `Vue` constructor
+  Tooltip used are gone. The container is now an element or anything with an `$el`, looked up when needed; callers that
+  passed `_self` pass a ref to their root. `$parent` (Sidebar, StakingButton) still exists in Vue 3 and stays.
+- **Reactivity.** Two places relied on Vue 2 not making class instances and Maps reactive: NetworkMap's `NodeHexagon`
+  list (now a `shallowRef`) and the staking store's cached monthly rewards Maps (now `markRaw`). All other store state is
+  plain: network data is converted to plain objects before it is stored, and the stores are persisted as JSON. Ethers
+  `BigNumber`s are frozen, which Vue 3 does not proxy.
 - **BackupModal.** Vue 2 drops the class of functional components that do not forward it, so `class="option-icon"` on
   MessagesIcon and WordsIcon never applied. The class and its rule were removed to keep the look.
 - **BtcTransactionModal.** The OASIS payout status (the `v-if` of the chain in PageHeader) has no `slot="more"` and
@@ -191,7 +203,8 @@ Done in one branch, in this order, until `vp check`, `yarn typecheck` and `vp te
 6. `<Portal>` → `<Teleport>`; virtual scroller v2 API (`scrollToPosition(0, { smooth: true })`).
 7. Render functions, directive hooks, `<template v-for>` keys, types (`shims-vue.d.ts`, module augmentation, `Vue`
    type uses).
-8. Audit items from the code changes table (`v-if`/`v-for`, `$attrs` order and `class`/`style`).
+8. Audit items from the code changes table (`v-if`/`v-for`, `$attrs` order and `class`/`style`, single-root Tooltip
+   containers, `$watch` timing).
 
 Optional: run the switched app once with `@vue/compat` in warning mode as a detector for runtime behavior changes that
 grep cannot find (`ATTR_FALSE_VALUE`, `WATCH_ARRAY`, `INSTANCE_LISTENERS`, `TRANSITION_CLASSES`,

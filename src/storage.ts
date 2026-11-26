@@ -3,7 +3,7 @@
 import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval';
 import type { Store, StateTree } from 'pinia';
 import idbReady from 'safari-14-idb-fix';
-import { set } from 'vue';
+import { markRaw, set } from 'vue';
 import type { WatchOptionsBase } from 'vue';
 import { useConfig } from './composables/useConfig';
 import { useGeoIp } from './composables/useGeoIp';
@@ -306,7 +306,7 @@ export async function initStorage() {
                 // Convert Record<string, Array> back to Record<string, Map> after deserialization
                 cachedMonthlyRewardsByAddress: Object.fromEntries(
                     Object.entries(storedStakingState.cachedMonthlyRewardsByAddress || {}).map(
-                        ([address, rewardsArray]) => [address, new Map(rewardsArray as Array<[string, any]>)],
+                        ([address, rewardsArray]) => [address, markRaw(new Map(rewardsArray as Array<[string, any]>))],
                     ),
                 ) as Record<string, Map<string, any>>,
                 // Reset non-persisted state

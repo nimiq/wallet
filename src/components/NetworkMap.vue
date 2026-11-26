@@ -28,7 +28,7 @@ j
 </template>
 
 <script lang="ts">
-import { defineComponent, onMounted, onUnmounted, ref, computed, watch } from 'vue';
+import { defineComponent, onMounted, onUnmounted, ref, computed, shallowRef, watch } from 'vue';
 import NetworkMap, {
     NodeHexagon,
     NETWORK_MAP_WIDTH,
@@ -49,7 +49,9 @@ export default defineComponent({
         const container$ = ref<HTMLDivElement | null>(null);
         const network$ = ref<HTMLCanvasElement | null>(null);
         const overlay$ = ref<HTMLCanvasElement | null>(null);
-        const nodes = ref<NodeHexagon[]>([]);
+        // Shallow, as the NodeHexagon instances are mutated by NetworkMap and must not be wrapped in reactive proxies
+        // (Vue 2 did not make class instances reactive either). Updates are triggered by replacing the array.
+        const nodes = shallowRef<NodeHexagon[]>([]);
         const scale = ref(SCALING_FACTOR);
         const width = ref(2 * WIDTH);
         const height = ref(2 * HEIGHT);

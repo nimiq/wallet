@@ -965,7 +965,9 @@ export const useStakingStore = defineStore('staking', {
 
             // Update the cached monthly rewards for this address in state
             // Need to use Vue.set for proper reactivity in Vue 2
-            Vue.set(this.$state.cachedMonthlyRewardsByAddress, activeAddress.value, newCachedMonthlyRewards);
+            // The Map is marked raw, such that Vue 3 does not wrap it in a reactive proxy, as Vue 2 does not either.
+            // Changes are detected by replacing it.
+            Vue.set(this.$state.cachedMonthlyRewardsByAddress, activeAddress.value, markRaw(newCachedMonthlyRewards));
 
             // Manually notify the store of deep changes to trigger subscriptions
             // TODO this hack is likely not necessary in newer pinia versions

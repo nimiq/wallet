@@ -1,4 +1,4 @@
-<template functional>
+<template>
     <div class="world-icon"></div>
 </template>
 

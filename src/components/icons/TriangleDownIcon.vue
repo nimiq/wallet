@@ -1,4 +1,4 @@
-<template functional>
+<template>
     <svg
         class="triangle-down-icon"
         width="10"

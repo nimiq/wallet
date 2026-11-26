@@ -1,6 +1,6 @@
-<template functional>
+<template>
     <svg
-        :class="['shield-icon', props.variant]"
+        :class="['shield-icon', variant]"
         xmlns="http://www.w3.org/2000/svg"
         width="18"
         height="19"

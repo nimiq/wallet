@@ -1395,7 +1395,8 @@ export default defineComponent({
 
             & > .usdc-amount > span,
             & > .usdc-amount .fee,
-            & > span > * {
+            // The fee loading spinner, which is a direct child, stays fully opaque.
+            & > span > *:not(.circle-spinner) {
                 opacity: 0.5;
             }
 

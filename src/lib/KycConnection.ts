@@ -1,5 +1,4 @@
-import { watch } from 'vue';
-import { storeToRefs } from 'pinia';
+import { watch, WatchStopHandle } from 'vue';
 import Ten31PassApi from '@nimiq/ten31-pass-api';
 import { useAccountStore } from '../stores/Account';
 import { KycProvider, useKycStore } from '../stores/Kyc';
@@ -7,14 +6,22 @@ import { useConfig } from '../composables/useConfig';
 import { i18n } from '../i18n/i18n-setup';
 
 let ten31PassApi: Ten31PassApi;
+let stopConnectedUserWatcher: WatchStopHandle | null = null;
 
 export function init() {
-    const { connectedUser } = storeToRefs(useKycStore());
+    // init() gets called from a watchEffect in main.ts, which re-runs init() if anything read synchronously in here
+    // changes. Thus, don't read the Kyc store directly here (e.g. via storeToRefs, which reads all state and getters
+    // immediately), but via a watch getter, such that the effect doesn't re-run on changes of the connected user,
+    // e.g. on account switches. Additionally, stop a previous watcher, in case init() gets called again on config
+    // changes, to avoid stacking watchers.
+    stopConnectedUserWatcher?.();
+
+    const kycStore = useKycStore();
     const { config } = useConfig();
 
     ten31PassApi = new Ten31PassApi(config.ten31Pass.apiEndpoint);
 
-    watch(connectedUser, async (user) => {
+    stopConnectedUserWatcher = watch(() => kycStore.connectedUser, async (user) => {
         if (!user) return;
 
         try {

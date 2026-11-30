@@ -1,4 +1,4 @@
-import { watch } from '@vue/composition-api';
+import { watch, WatchStopHandle } from 'vue';
 import Ten31PassApi from '@nimiq/ten31-pass-api';
 import { useAccountStore } from '../stores/Account';
 import { KycProvider, useKycStore } from '../stores/Kyc';
@@ -6,14 +6,22 @@ import { useConfig } from '../composables/useConfig';
 import { i18n } from '../i18n/i18n-setup';
 
 let ten31PassApi: Ten31PassApi;
+let stopConnectedUserWatcher: WatchStopHandle | null = null;
 
 export function init() {
-    const { connectedUser } = useKycStore();
+    // init() gets called from a watchEffect in main.ts, which re-runs init() if anything read synchronously in here
+    // changes. Thus, don't read the Kyc store directly here (e.g. via storeToRefs, which reads all state and getters
+    // immediately), but via a watch getter, such that the effect doesn't re-run on changes of the connected user,
+    // e.g. on account switches. Additionally, stop a previous watcher, in case init() gets called again on config
+    // changes, to avoid stacking watchers.
+    stopConnectedUserWatcher?.();
+
+    const kycStore = useKycStore();
     const { config } = useConfig();
 
     ten31PassApi = new Ten31PassApi(config.ten31Pass.apiEndpoint);
 
-    watch(connectedUser, async (user) => {
+    stopConnectedUserWatcher = watch(() => kycStore.connectedUser, async (user) => {
         if (!user) return;
 
         try {
@@ -24,13 +32,13 @@ export function init() {
         } catch (error) {
             console.warn(error); // eslint-disable-line no-console
         }
-    }, { lazy: false });
+    }, { immediate: true });
 }
 
 export async function connectKyc(provider = KycProvider.TEN31PASS) {
     if (provider !== KycProvider.TEN31PASS) throw new Error('Unsupported KYC provider');
 
-    const accountId = useAccountStore().activeAccountId.value;
+    const accountId = useAccountStore().activeAccountId;
     if (!accountId) return;
 
     const { config } = useConfig();
@@ -55,7 +63,7 @@ export async function connectKyc(provider = KycProvider.TEN31PASS) {
 }
 
 export function disconnectKyc() {
-    const accountId = useAccountStore().activeAccountId.value;
+    const accountId = useAccountStore().activeAccountId;
     if (!accountId) return;
 
     useKycStore().disconnect(accountId);

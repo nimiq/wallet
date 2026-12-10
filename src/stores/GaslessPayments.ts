@@ -108,6 +108,10 @@ export const useGaslessPaymentsStore = createStore({
             if (!payment) return;
             Vue.set(this.state.payments, gaslessPaymentKey(request), { ...payment, status });
         },
+        /** Removes a payment whose deployment is no longer configured. Its outcome cannot be checked anymore. */
+        forget(request: Pick<TransferRequest, 'from' | 'relay' | 'nonce'>) {
+            Vue.delete(this.state.payments, gaslessPaymentKey(request));
+        },
         /**
          * Removes a payment once its outcome is final. `nextNonce` is the lowest nonce a new payment of the sender may
          * take afterwards.

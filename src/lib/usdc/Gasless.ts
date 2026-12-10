@@ -53,11 +53,17 @@ export class GaslessTransferError extends Error {
      * nonce, instead of starting a new payment.
      */
     public readonly payment: TransferRequest | null;
+    /**
+     * Whether a retry replaces the failed attempt (a correction). False if the retry instead waits until the payment is
+     * decided, and then is a new payment.
+     */
+    public readonly retryReplaces: boolean;
 
-    constructor(message: string, payment: TransferRequest | null) {
+    constructor(message: string, payment: TransferRequest | null, retryReplaces = !!payment) {
         super(message);
         this.name = 'GaslessTransferError';
         this.payment = payment;
+        this.retryReplaces = retryReplaces;
     }
 }
 
@@ -80,7 +86,7 @@ async function loadSdk() {
 }
 
 export function isGaslessTransferConfigured() {
-    const deployment = getCurrentGaslessDeployment() as GaslessDeployment | undefined;
+    const deployment = getCurrentGaslessDeployment();
     return !!deployment && !!deployment.relayUrl && !!deployment.transferContract && deployment.relays.length > 0;
 }
 
@@ -103,6 +109,12 @@ export function isDeniedGaslessRecipient(address: string) {
         polygon.usdcConversion.swapContract,
         ...polygon.gasless.deniedRecipients,
     ].some((denied) => !!denied && denied.toLowerCase() === address.toLowerCase());
+}
+
+function requireCurrentGaslessDeployment(): GaslessDeployment {
+    const deployment = getCurrentGaslessDeployment();
+    if (!deployment) throw new Error('Gasless Polygon transfers are not configured');
+    return deployment;
 }
 
 /** A promise per deployment, by lowercase contract address */
@@ -223,7 +235,7 @@ async function readIntentNonce(deployment: GaslessDeployment, from: string): Pro
  * `maxAcceptableFee`; the Keyguard applies the same limit when signing.
  */
 export async function quoteGaslessFee(token: string): Promise<GaslessFeeQuote> {
-    const deployment = getCurrentGaslessDeployment();
+    const deployment = requireCurrentGaslessDeployment();
     const [{ core }, pins, relay] = await Promise.all([
         loadSdk(),
         getGaslessPins(deployment),
@@ -321,8 +333,15 @@ async function decidePayment(payment: GaslessPayment, timeoutMs?: number): Promi
 
 const settling = new Set<string>();
 function settleInBackground(request: Pick<TransferRequest, 'from' | 'relay' | 'nonce'>) {
-    const payment = useGaslessPaymentsStore().state.payments[gaslessPaymentKey(request)];
+    const store = useGaslessPaymentsStore();
+    const payment = store.state.payments[gaslessPaymentKey(request)];
     if (!payment || settling.has(payment.id)) return;
+    if (!getGaslessDeploymentOfRelay(payment.latest.request.relay)) {
+        // Its outcome cannot be checked anymore. A deployment is only removed from the config long after the deadlines
+        // of all payments signed for it passed, so no version can execute anymore.
+        store.forget(payment.latest.request);
+        return;
+    }
     settling.add(payment.id);
     decidePayment(payment).catch((error) => {
         // Not final yet, or the chain could not be read. Keep the payment and check again on the next launch.
@@ -381,6 +400,8 @@ async function decideBeforeSendingAgain(payment: GaslessPayment, nextNonce: bigi
         throw new GaslessTransferError(
             'Your previous payment is still being confirmed. Please try again in a few minutes.',
             payment.latest.request,
+            // The nonce is used: a retry is never a correction
+            false,
         );
     }
     if (outcome && wentThrough(outcome)) {
@@ -413,7 +434,7 @@ export async function sendGaslessTransfer({ token, to, amount, recipientLabel, q
     if (!addressInfo) throw new Error('No active Polygon address');
     const from = addressInfo.address;
 
-    const deployment = getCurrentGaslessDeployment();
+    const deployment = requireCurrentGaslessDeployment();
     const [{ core, relay: relayModule }, pins, relay] = await Promise.all([
         loadSdk(),
         getGaslessPins(deployment),
@@ -430,16 +451,20 @@ export async function sendGaslessTransfer({ token, to, amount, recipientLabel, q
         && core.sameAddress(latest.request.to, to)
         && (status !== GaslessPaymentStatus.SUBMITTED
             || (!!corrects && gaslessPaymentKey(corrects) === gaslessPaymentKey(latest.request)));
-    const senderPayments = Object.values(store.state.payments)
+    const getSenderPayments = () => Object.values(store.state.payments)
         .filter(({ latest }) => core.sameAddress(latest.request.from, from));
 
     // Open payments on earlier deployments, signed before the switch to the current one. Their intent nonces are
     // independent of the current deployment's, but a failed payment to this recipient cannot be corrected through the
     // current deployment anymore: it has to be decided before sending again.
-    for (const open of senderPayments) {
+    for (const open of getSenderPayments()) {
         const openDeployment = getGaslessDeploymentOfRelay(open.latest.request.relay);
-        // A deployment that is no longer configured cannot be checked
-        if (!openDeployment || isSameGaslessDeployment(openDeployment, deployment)) continue;
+        if (!openDeployment) {
+            // A deployment that is no longer configured: the payment is past its deadline, and gets forgotten
+            settleInBackground(open.latest.request);
+            continue;
+        }
+        if (isSameGaslessDeployment(openDeployment, deployment)) continue;
         if (!isFailedPaymentToRecipient(open)) {
             // Not in the way of a new payment. It is decided in the background.
             settleInBackground(open.latest.request);
@@ -452,14 +477,17 @@ export async function sendGaslessTransfer({ token, to, amount, recipientLabel, q
                 'Your previous payment to this recipient might still go through. Please wait until it completed or '
                     + 'expired, which takes up to 15 minutes, before sending again.',
                 open.latest.request,
+                // It cannot be corrected through the current deployment
+                false,
             );
         }
         await decideBeforeSendingAgain(open, openDeploymentNonce); // eslint-disable-line no-await-in-loop
     }
 
     // The sender's open payment on the current deployment. A new payment takes the sender's `nonces(from)`, which stays
-    // at the open payment's nonce until that one is decided, so there is at most one.
-    const open: GaslessPayment | undefined = senderPayments
+    // at the open payment's nonce until that one is decided, so there is at most one. Read from the store again, as
+    // payments may have been settled while waiting above.
+    const open: GaslessPayment | undefined = getSenderPayments()
         .filter(({ latest }) => isSameGaslessDeployment(getGaslessDeploymentOfRelay(latest.request.relay), deployment))
         .sort((a, b) => b.signedAt - a.signedAt)[0];
     corrects = open && isFailedPaymentToRecipient(open) ? open.latest.request : undefined;

@@ -217,7 +217,7 @@ msgid ""
 "click anywhere to bring it back to the front."
 msgstr ""
 
-#: src/components/modals/StablecoinSendModal.vue:797
+#: src/components/modals/StablecoinSendModal.vue:800
 msgid "A retry replaces the failed attempt: at most one of them can go through."
 msgstr ""
 
@@ -1185,7 +1185,7 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
-#: src/components/modals/StablecoinSendModal.vue:878
+#: src/components/modals/StablecoinSendModal.vue:881
 msgid "Failed to fetch {ticker} fees. Retrying... (Error: {message})"
 msgstr ""
 

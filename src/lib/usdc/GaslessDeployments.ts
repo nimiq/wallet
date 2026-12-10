@@ -7,8 +7,8 @@ export function getGaslessDeployments(): GaslessDeployment[] {
     return useConfig().config.polygon.gasless.deployments;
 }
 
-/** The deployment new payments go through. */
-export function getCurrentGaslessDeployment(): GaslessDeployment {
+/** The deployment new payments go through, if any is configured. */
+export function getCurrentGaslessDeployment(): GaslessDeployment | undefined {
     return getGaslessDeployments()[0];
 }
 

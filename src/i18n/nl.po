@@ -235,7 +235,7 @@ msgstr ""
 "Er is een pop-up geopend,\n"
 "klik op het scherm om deze weer naar voren te brengen."
 
-#: src/components/modals/StablecoinSendModal.vue:816
+#: src/components/modals/StablecoinSendModal.vue:800
 msgid ""
 "A retry replaces the failed attempt: at most one of them can go through."
 msgstr ""
@@ -1104,7 +1104,7 @@ msgstr ""
 
 #: src/components/BtcAddressInput.vue:99
 #: src/components/modals/SendModal.vue:400
-#: src/components/modals/StablecoinSendModal.vue:446
+#: src/components/modals/StablecoinSendModal.vue:433
 msgid "Domain does not resolve to a valid address"
 msgstr "Domein verwijst niet naar een geldig adres"
 
@@ -1150,11 +1150,6 @@ msgstr "Download alle transacties van deze adres als bestand."
 msgid "Duration and fees are estimates."
 msgstr "Looptijd en kosten zijn geschat."
 
-#: src/components/modals/StablecoinSendModal.vue:228
-msgid ""
-"During the test phase, at most {amount} {ticker} can be sent per transfer."
-msgstr ""
-
 #: src/components/staking/WelcomeStakingModal.vue:94
 msgid "Earn new NIM by staking"
 msgstr "Verdien nieuwe NIM door te staken"
@@ -1185,7 +1180,7 @@ msgstr "Bewerk het aantal decimalen dat zichtbaar is voor NIM waarden."
 
 #: src/components/modals/BtcSendModal.vue:144
 #: src/components/modals/SendModal.vue:240
-#: src/components/modals/StablecoinSendModal.vue:261
+#: src/components/modals/StablecoinSendModal.vue:248
 msgid "Edit transaction"
 msgstr "Bewerk transactie"
 
@@ -1284,7 +1279,7 @@ msgstr "express"
 msgid "Failed"
 msgstr "Mislukt"
 
-#: src/components/modals/StablecoinSendModal.vue:897
+#: src/components/modals/StablecoinSendModal.vue:881
 msgid "Failed to fetch {ticker} fees. Retrying... (Error: {message})"
 msgstr ""
 "Kan {ticker}-kosten niet ophalen. Opnieuw proberen... (Error: {message})"
@@ -1652,7 +1647,7 @@ msgstr "Installeer web app"
 #: src/components/modals/BtcSendModal.vue:84
 #: src/components/modals/SellCryptoModal.vue:166
 #: src/components/modals/SendModal.vue:185
-#: src/components/modals/StablecoinSendModal.vue:240
+#: src/components/modals/StablecoinSendModal.vue:227
 msgid "Insufficient balance."
 msgstr "Onvoldoende saldo."
 
@@ -2444,7 +2439,7 @@ msgstr "Validator intrekken"
 
 #: src/components/modals/BtcSendModal.vue:143
 #: src/components/modals/SendModal.vue:239
-#: src/components/modals/StablecoinSendModal.vue:260
+#: src/components/modals/StablecoinSendModal.vue:247
 msgid "Retry"
 msgstr "Probeer opnieuw"
 
@@ -2575,19 +2570,15 @@ msgstr "Verkopen nu beschikbaar"
 msgid "Send"
 msgstr "Verstuur"
 
-#: src/components/modals/StablecoinSendModal.vue:233
-msgid "Send {amount} {ticker}"
-msgstr ""
-
 #: src/components/modals/BtcSendModal.vue:124
 #: src/components/modals/SendModal.vue:204
-#: src/components/modals/StablecoinSendModal.vue:252
+#: src/components/modals/StablecoinSendModal.vue:239
 msgid "Send {currency}"
 msgstr "Verstuur {currency}"
 
 #: src/components/AmountMenu.vue:25 src/components/modals/BtcSendModal.vue:86
 #: src/components/modals/SendModal.vue:186
-#: src/components/modals/StablecoinSendModal.vue:242
+#: src/components/modals/StablecoinSendModal.vue:229
 msgid "Send all"
 msgstr "Verstuur alles"
 
@@ -2646,7 +2637,7 @@ msgstr "Staking transactie versturen"
 
 #: src/components/modals/BtcSendModal.vue:520
 #: src/components/modals/SendModal.vue:683
-#: src/components/modals/StablecoinSendModal.vue:747
+#: src/components/modals/StablecoinSendModal.vue:728
 msgid "Sending Transaction"
 msgstr "Transactie versturen"
 
@@ -2670,11 +2661,11 @@ msgstr "Stuur {btc} BTC"
 msgid "Sent {btc} BTC to {name}"
 msgstr "Stuur {btc} BTC naar {name}"
 
-#: src/components/modals/StablecoinSendModal.vue:793
+#: src/components/modals/StablecoinSendModal.vue:774
 msgid "Sent {coin} {ticker}"
 msgstr "Stuur {coin} {ticker}"
 
-#: src/components/modals/StablecoinSendModal.vue:788
+#: src/components/modals/StablecoinSendModal.vue:769
 msgid "Sent {coin} {ticker} to {name}"
 msgstr "Stuur {coin} {ticker} naar {name}"
 
@@ -2801,7 +2792,7 @@ msgstr "Overslaan (niet aanbevolen)"
 
 #: src/components/modals/BtcSendModal.vue:584
 #: src/components/modals/SendModal.vue:731
-#: src/components/modals/StablecoinSendModal.vue:812
+#: src/components/modals/StablecoinSendModal.vue:793
 #: src/components/staking/StakingGraphPage.vue:277
 #: src/components/staking/StakingInfoPage.vue:493
 #: src/components/staking/StakingInfoPage.vue:575

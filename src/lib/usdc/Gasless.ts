@@ -58,12 +58,23 @@ export class GaslessTransferError extends Error {
      * decided, and then is a new payment.
      */
     public readonly retryReplaces: boolean;
+    /**
+     * Set if the cause is known to need action by the user outside the Wallet:
+     * - `eip7702-delegation`: the relay refused a USDC permit because the sender's address has an EIP-7702 delegation
+     *   that the relay does not accept. USDC checks permits of addresses with code through ERC-1271 of the delegate
+     *   instead of ECDSA.
+     */
+    public readonly reason?: 'eip7702-delegation';
 
-    constructor(message: string, payment: TransferRequest | null, retryReplaces = !!payment) {
+    constructor(message: string, payment: TransferRequest | null, { retryReplaces = !!payment, reason }: {
+        retryReplaces?: boolean,
+        reason?: 'eip7702-delegation',
+    } = {}) {
         super(message);
         this.name = 'GaslessTransferError';
         this.payment = payment;
         this.retryReplaces = retryReplaces;
+        this.reason = reason;
     }
 }
 
@@ -401,7 +412,7 @@ async function decideBeforeSendingAgain(payment: GaslessPayment, nextNonce: bigi
             'Your previous payment is still being confirmed. Please try again in a few minutes.',
             payment.latest.request,
             // The nonce is used: a retry is never a correction
-            false,
+            { retryReplaces: false },
         );
     }
     if (outcome && wentThrough(outcome)) {
@@ -478,7 +489,7 @@ export async function sendGaslessTransfer({ token, to, amount, recipientLabel, q
                     + 'expired, which takes up to 15 minutes, before sending again.',
                 open.latest.request,
                 // It cannot be corrected through the current deployment
-                false,
+                { retryReplaces: false },
             );
         }
         await decideBeforeSendingAgain(open, openDeploymentNonce); // eslint-disable-line no-await-in-loop
@@ -605,7 +616,16 @@ export async function sendGaslessTransfer({ token, to, amount, recipientLabel, q
                     if (!RETRYABLE_RELAY_ERRORS.includes(error.code)) {
                         // The relay refused this version and did not store it
                         settleInBackground(request);
-                        throw new GaslessTransferError(`The relay refused the transfer: ${error.message}`, request);
+                        // The relay answers a permit from an address with an EIP-7702 delegation it does not accept
+                        // with this code, and names EIP-7702 in the message. The code alone also covers other bad
+                        // permits, e.g. one for a used token nonce.
+                        const isEip7702Delegation = error.code === 'invalid_token_authorization'
+                            && error.message.includes('EIP-7702');
+                        throw new GaslessTransferError(
+                            `The relay refused the transfer: ${error.message}`,
+                            request,
+                            isEip7702Delegation ? { reason: 'eip7702-delegation' } : undefined,
+                        );
                     }
                     if (error.code === 'internal_error') unclear = true;
                     if ((error.code === 'sender_busy' || error.code === 'nonce_too_high')

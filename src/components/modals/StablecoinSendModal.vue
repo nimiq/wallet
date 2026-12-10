@@ -791,6 +791,14 @@ export default defineComponent({
                 // Show error screen
                 statusState.value = State.WARNING;
                 statusTitle.value = $t('Something went wrong') as string;
+                if (error instanceof GaslessTransferError && error.reason === 'eip7702-delegation') {
+                    // A retry fails the same way until the delegation is removed
+                    statusMessage.value = $t('This address was turned into a smart account in another wallet (an '
+                        + 'EIP-7702 delegation), and this type of smart account isn’t supported for USDC transfers '
+                        + 'here. To send USDC, remove the delegation in the wallet where you set it up, then try '
+                        + 'again.') as string;
+                    return;
+                }
                 statusMessage.value = error.message.split(' req={')[0]; // eslint-disable-line prefer-destructuring
                 const retryReplaces = error instanceof GaslessTransferError
                     ? error.retryReplaces

@@ -234,7 +234,7 @@ msgstr ""
 "Um popup foi aberto, \n"
 "clica em qualquer lado para trazê-lo de volta para a frente."
 
-#: src/components/modals/StablecoinSendModal.vue:800
+#: src/components/modals/StablecoinSendModal.vue:808
 msgid ""
 "A retry replaces the failed attempt: at most one of them can go through."
 msgstr ""
@@ -1285,7 +1285,7 @@ msgstr "expresso"
 msgid "Failed"
 msgstr "Falhou"
 
-#: src/components/modals/StablecoinSendModal.vue:881
+#: src/components/modals/StablecoinSendModal.vue:889
 msgid "Failed to fetch {ticker} fees. Retrying... (Error: {message})"
 msgstr ""
 "Falha ao encontrar taxas {ticker}. A tentar novamente... (Erro: {message})"
@@ -3209,6 +3209,14 @@ msgstr "Há um problema"
 #: src/components/modals/WelcomeModal.vue:4
 msgid "Think value, not currency"
 msgstr "Pensa em valor, não em moeda"
+
+#: src/components/modals/StablecoinSendModal.vue:796
+msgid ""
+"This address was turned into a smart account in another wallet (an EIP-7702 "
+"delegation), and this type of smart account isn’t supported for USDC "
+"transfers here. To send USDC, remove the delegation in the wallet where you "
+"set it up, then try again."
+msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:198
 #: src/components/modals/BtcTransactionModal.vue:224

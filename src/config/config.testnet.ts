@@ -73,10 +73,18 @@ export default {
         },
         // Gasless USDC transfers on the Amoy deployment of https://github.com/NimiqToolbox/gas-abstraction
         gasless: {
-            relayUrl: 'https://relayer76578h-productionsada-a8e3.up.railway.app',
-            transferContract: '0xe5D40efb4a89F6D3aDd07D8881F4b372f02c8075',
-            relays: ['0x6465e47837DB340D8Ac465E2F58cD6c08b275965'] as string[],
-            deployBlock: 51892077,
+            /**
+             * The GaslessTransfer deployments, as in the Keyguard. New payments go through the first one. The others
+             * stay for the transaction history, and to decide payments signed for them. Each relay submits to the
+             * contract of its deployment only, so the relay of a request selects its deployment, and a relay must not
+             * be in more than one deployment. More than one relay of a deployment allows a relay key rotation.
+             */
+            deployments: [{
+                transferContract: '0xe5D40efb4a89F6D3aDd07D8881F4b372f02c8075',
+                relayUrl: 'https://relayer76578h-productionsada-a8e3.up.railway.app',
+                relays: ['0x6465e47837DB340D8Ac465E2F58cD6c08b275965'],
+                deployBlock: 51892077,
+            }],
             maxAcceptableFee: 0.5e6,
             // The tokens of the test deployment, which the relay has to list exactly. Mainnet pins the SDK's
             // POLYGON_TOKENS instead.

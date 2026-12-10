@@ -21,7 +21,11 @@ import { useUsdcTransactionsStore } from './stores/UsdcTransactions';
 import { useUsdtContactsStore } from './stores/UsdtContacts';
 import { useUsdtTransactionsStore } from './stores/UsdtTransactions';
 import { useSwapsStore } from './stores/Swaps';
-import { useGaslessPaymentsStore } from './stores/GaslessPayments';
+import {
+    useGaslessPaymentsStore,
+    GaslessPaymentsState,
+    migrateGaslessPaymentsState,
+} from './stores/GaslessPayments';
 import { useBankStore } from './stores/Bank';
 import { useKycStore } from './stores/Kyc';
 import { useStakingStore } from './stores/Staking';
@@ -191,7 +195,12 @@ export async function initStorage() {
             });
         }),
         initStoreStore(useSwapsStore(), StorageKeys.SWAPS),
-        initStoreStore(useGaslessPaymentsStore(), StorageKeys.GASLESSPAYMENTS),
+        initStoreStore(
+            useGaslessPaymentsStore(),
+            StorageKeys.GASLESSPAYMENTS,
+            (state) => state,
+            (storedState: GaslessPaymentsState) => migrateGaslessPaymentsState(storedState),
+        ),
         initStoreStore(useBankStore(), StorageKeys.BANK),
         initStoreStore(
             useKycStore(),

@@ -28,6 +28,7 @@ import {
     USDT_BRIDGED_HTLC_CONTRACT_ABI,
 } from './lib/usdc/ContractABIs';
 import { getPoolAddress } from './lib/usdc/Uniswap';
+import { getGaslessDeploymentOfRelay, isGaslessRelay } from './lib/usdc/GaslessDeployments';
 import { useUsdtTransactionsStore } from './stores/UsdtTransactions';
 import { useAccountSettingsStore } from './stores/AccountSettings';
 
@@ -1672,11 +1673,6 @@ async function getLegacyFeePoolAddress(transferContract: Contract, token: string
     return getPoolAddress(transferContract, token);
 }
 
-function isGaslessRelay(address: string) {
-    const { config } = useConfig();
-    return config.polygon.gasless.relays.some((relay) => relay.toLowerCase() === address.toLowerCase());
-}
-
 /** Triggers a balance update, e.g. after an outgoing transaction. */
 export function updatePolygonBalances(token: string, addresses: string[]) {
     const { config } = useConfig();
@@ -1700,7 +1696,9 @@ export async function gaslessReceiptToTransaction(
 ): Promise<Transaction> {
     const { config } = useConfig();
     const client = await getPolygonClient();
-    if (receipt.to.toLowerCase() !== config.polygon.gasless.transferContract.toLowerCase()) {
+    // Each relay submits to the contract of its deployment only
+    const deployment = getGaslessDeploymentOfRelay(request.relay);
+    if (!deployment || receipt.to.toLowerCase() !== deployment.transferContract.toLowerCase()) {
         throw new Error('Not a gasless transfer');
     }
 

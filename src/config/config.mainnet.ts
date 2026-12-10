@@ -85,11 +85,23 @@ export default {
         },
         // Gasless USDC/USDT0 transfers, see https://github.com/NimiqToolbox/gas-abstraction
         gasless: {
-            relayUrl: 'https://relayer-polygon-production.up.railway.app',
-            transferContract: '0x5A3a650fCf35639153aA6bA9aa3e870DAED56199', // v3
-            // Relay addresses the user may sign for. More than one allows a relay key rotation.
-            relays: ['0x6465e47837DB340D8Ac465E2F58cD6c08b275965'] as string[],
-            deployBlock: 95893586,
+            /**
+             * The GaslessTransfer deployments, as in the Keyguard. New payments go through the first one. The others
+             * stay for the transaction history, and to decide payments signed for them. Each relay submits to the
+             * contract of its deployment only, so the relay of a request selects its deployment, and a relay must not
+             * be in more than one deployment. More than one relay of a deployment allows a relay key rotation.
+             */
+            deployments: [{
+                transferContract: '0x7d049246587AB0f61C89482514e13cCE31AF89b3', // v3
+                relayUrl: 'https://nim-gasless-relayer.up.railway.app',
+                relays: ['0xc897f4060C77A0D5854346C64fC60FaC0f98D1bf'],
+                deployBlock: 98752478,
+            }, {
+                transferContract: '0x5A3a650fCf35639153aA6bA9aa3e870DAED56199', // v3 preview
+                relayUrl: 'https://relayer-polygon-production.up.railway.app',
+                relays: ['0x6465e47837DB340D8Ac465E2F58cD6c08b275965'],
+                deployBlock: 95893586,
+            }],
             // The highest relay fee the user is asked to sign, same as in the Keyguard. The contract does not cap the
             // fee.
             maxAcceptableFee: 0.5e6,

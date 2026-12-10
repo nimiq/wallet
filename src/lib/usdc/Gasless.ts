@@ -13,8 +13,16 @@ import {
     GaslessPayment,
     GaslessPaymentStatus,
     gaslessPaymentKey,
+    gaslessSenderKey,
 } from '../../stores/GaslessPayments';
 import { usePolygonAddressStore } from '../../stores/PolygonAddress';
+import {
+    GaslessDeployment,
+    getCurrentGaslessDeployment,
+    getGaslessDeploymentOfRelay,
+    getGaslessDeployments,
+    isSameGaslessDeployment,
+} from './GaslessDeployments';
 import { Transaction, useUsdcTransactionsStore } from '../../stores/UsdcTransactions';
 import { useUsdtTransactionsStore } from '../../stores/UsdtTransactions';
 
@@ -22,11 +30,14 @@ import { useUsdtTransactionsStore } from '../../stores/UsdtTransactions';
  * Gasless USDC and USDT0 transfers through the GaslessTransfer contract and the Nimiq relay, see
  * https://github.com/NimiqToolbox/gas-abstraction. The user signs a token permit and a transfer intent over it in the
  * Keyguard (via the Hub), the relay submits it and pays the gas in POL, and receives its fee in the transferred token.
+ * New payments go through the current deployment (`polygon.gasless.deployments` in the config), and payments signed for
+ * an earlier deployment are still decided through theirs.
  *
  * Rules followed here to never let the user pay twice (sdk/README.md, "Failures, retries and replacements"):
  * - One payment, one intent nonce. A new payment takes the sender's on-chain `nonces(from)`, and only once the
- *   sender's previous payment is decided or its nonce is used. A retry of a payment is a correction that keeps the
- *   nonce (`corrects`), so that at most one version executes.
+ *   sender's previous payment on the deployment is decided or its nonce is used. A retry of a payment is a correction
+ *   that keeps the nonce (`corrects`), so that at most one version executes. A failed payment on an earlier deployment
+ *   cannot be corrected anymore: sending again waits until it is decided.
  * - Every signed version of a payment is recorded before it is submitted, and kept until the payment's outcome is
  *   final.
  * - Before a correction is signed, the chain is checked for whether the payment's nonce was used already. The Hub and
@@ -42,11 +53,17 @@ export class GaslessTransferError extends Error {
      * nonce, instead of starting a new payment.
      */
     public readonly payment: TransferRequest | null;
+    /**
+     * Whether a retry replaces the failed attempt (a correction). False if the retry instead waits until the payment is
+     * decided, and then is a new payment.
+     */
+    public readonly retryReplaces: boolean;
 
-    constructor(message: string, payment: TransferRequest | null) {
+    constructor(message: string, payment: TransferRequest | null, retryReplaces = !!payment) {
         super(message);
         this.name = 'GaslessTransferError';
         this.payment = payment;
+        this.retryReplaces = retryReplaces;
     }
 }
 
@@ -69,9 +86,8 @@ async function loadSdk() {
 }
 
 export function isGaslessTransferConfigured() {
-    const { config } = useConfig();
-    const { gasless } = config.polygon;
-    return !!gasless.relayUrl && !!gasless.transferContract && gasless.relays.length > 0;
+    const deployment = getCurrentGaslessDeployment();
+    return !!deployment && !!deployment.relayUrl && !!deployment.transferContract && deployment.relays.length > 0;
 }
 
 /**
@@ -88,89 +104,104 @@ export function isDeniedGaslessRecipient(address: string) {
             token.transferContract,
             token.htlcContract,
         ]),
-        polygon.gasless.transferContract,
+        ...getGaslessDeployments().map(({ transferContract }) => transferContract),
         polygon.gasless.testTokens?.usdt0Contract || '',
         polygon.usdcConversion.swapContract,
         ...polygon.gasless.deniedRecipients,
     ].some((denied) => !!denied && denied.toLowerCase() === address.toLowerCase());
 }
 
-let pinsPromise: Promise<ChainPins> | null = null;
+function requireCurrentGaslessDeployment(): GaslessDeployment {
+    const deployment = getCurrentGaslessDeployment();
+    if (!deployment) throw new Error('Gasless Polygon transfers are not configured');
+    return deployment;
+}
+
+/** A promise per deployment, by lowercase contract address */
+function cachedPerDeployment<T>(create: (deployment: GaslessDeployment) => Promise<T>) {
+    const promises = new Map<string, Promise<T>>();
+    return (deployment: GaslessDeployment): Promise<T> => {
+        const key = deployment.transferContract.toLowerCase();
+        let promise = promises.get(key);
+        if (!promise) {
+            promise = create(deployment);
+            promises.set(key, promise);
+            promise.catch(() => promises.delete(key));
+        }
+        return promise;
+    };
+}
+
+/** The deployment of a signed request, by its relay */
+function deploymentOfRequest(request: Pick<TransferRequest, 'relay'>): GaslessDeployment {
+    const deployment = getGaslessDeploymentOfRelay(request.relay);
+    if (!deployment) throw new Error(`Relay ${request.relay} is not configured for gasless transfers`);
+    return deployment;
+}
+
 /**
- * The deployment the Wallet trusts: contract, relay addresses and token domains. The relay's /v1/info must match them.
- * The Keyguard pins the same deployment independently.
+ * A deployment the Wallet trusts: contract, relay addresses and token domains. The relay's /v1/info must match them.
+ * The Keyguard pins the same deployments independently.
  */
-export async function getGaslessPins(): Promise<ChainPins> {
-    if (pinsPromise) return pinsPromise;
-    pinsPromise = (async () => {
-        if (!isGaslessTransferConfigured()) throw new Error('Gasless Polygon transfers are not configured');
-        const { core } = await loadSdk();
-        const { config } = useConfig();
-        const chainId = config.polygon.networkId;
-        const { testTokens } = config.polygon.gasless;
-        if (config.environment !== ENV_MAIN && !testTokens) throw new Error('No gasless test tokens configured');
-        return core.definePins({
-            chainId,
-            transfer: config.polygon.gasless.transferContract,
-            relays: config.polygon.gasless.relays,
-            tokens: config.environment === ENV_MAIN
-                // On Polygon mainnet, definePins also checks the tokens against these frozen, verified constants.
-                ? core.POLYGON_TOKENS
-                : [{
-                    symbol: 'USDC',
-                    address: config.polygon.usdc.tokenContract,
-                    decimals: 6,
-                    authModes: ['permit', 'none'],
-                    domain: {
-                        name: testTokens!.usdcDomainName,
-                        version: '2',
-                        chainId,
-                        verifyingContract: config.polygon.usdc.tokenContract as `0x${string}`,
-                    },
-                }, {
-                    // Not the Wallet's USDT on test networks, see `gasless.testTokens` in the config. Sending USDT
-                    // there fails, as it is not pinned.
-                    symbol: 'USDT0',
-                    address: testTokens!.usdt0Contract,
-                    decimals: 6,
-                    authModes: ['permit', 'metaTxApprove', 'none'],
-                    domain: {
-                        name: 'USDT0',
-                        version: '1',
-                        verifyingContract: testTokens!.usdt0Contract as `0x${string}`,
-                        salt: core.chainIdSalt(chainId),
-                    },
-                }],
-            deployBlock: config.polygon.gasless.deployBlock,
-        });
-    })();
-    pinsPromise.catch(() => { pinsPromise = null; });
-    return pinsPromise;
-}
+const getGaslessPins = cachedPerDeployment(async (deployment): Promise<ChainPins> => {
+    if (!deployment.transferContract || !deployment.relays.length) {
+        throw new Error('Gasless Polygon transfers are not configured');
+    }
+    const { core } = await loadSdk();
+    const { config } = useConfig();
+    const chainId = config.polygon.networkId;
+    const { testTokens } = config.polygon.gasless;
+    if (config.environment !== ENV_MAIN && !testTokens) throw new Error('No gasless test tokens configured');
+    return core.definePins({
+        chainId,
+        transfer: deployment.transferContract,
+        relays: deployment.relays,
+        tokens: config.environment === ENV_MAIN
+            // On Polygon mainnet, definePins also checks the tokens against these frozen, verified constants.
+            ? core.POLYGON_TOKENS
+            : [{
+                symbol: 'USDC',
+                address: config.polygon.usdc.tokenContract,
+                decimals: 6,
+                authModes: ['permit', 'none'],
+                domain: {
+                    name: testTokens!.usdcDomainName,
+                    version: '2',
+                    chainId,
+                    verifyingContract: config.polygon.usdc.tokenContract as `0x${string}`,
+                },
+            }, {
+                // Not the Wallet's USDT on test networks, see `gasless.testTokens` in the config. Sending USDT
+                // there fails, as it is not pinned.
+                symbol: 'USDT0',
+                address: testTokens!.usdt0Contract,
+                decimals: 6,
+                authModes: ['permit', 'metaTxApprove', 'none'],
+                domain: {
+                    name: 'USDT0',
+                    version: '1',
+                    verifyingContract: testTokens!.usdt0Contract as `0x${string}`,
+                    salt: core.chainIdSalt(chainId),
+                },
+            }],
+        deployBlock: deployment.deployBlock,
+    });
+});
 
-let relayClientPromise: Promise<RelayClient> | null = null;
-async function getRelayClient(): Promise<RelayClient> {
-    if (relayClientPromise) return relayClientPromise;
-    relayClientPromise = (async () => {
-        const [{ relay }, pins] = await Promise.all([loadSdk(), getGaslessPins()]);
-        const { config } = useConfig();
-        return new relay.RelayClient(config.polygon.gasless.relayUrl, { pins });
-    })();
-    relayClientPromise.catch(() => { relayClientPromise = null; });
-    return relayClientPromise;
-}
+const getRelayClient = cachedPerDeployment(async (deployment): Promise<RelayClient> => {
+    if (!deployment.relayUrl) throw new Error('Gasless Polygon transfers are not configured');
+    const [{ relay }, pins] = await Promise.all([loadSdk(), getGaslessPins(deployment)]);
+    return new relay.RelayClient(deployment.relayUrl, { pins });
+});
 
-let transferContract: Contract | null = null;
-async function getTransferContract(): Promise<Contract> {
-    if (transferContract) return transferContract;
-    const [{ core }, pins, client] = await Promise.all([loadSdk(), getGaslessPins(), getPolygonClient()]);
-    transferContract = new client.ethers.Contract(
+const getTransferContract = cachedPerDeployment(async (deployment): Promise<Contract> => {
+    const [{ core }, pins, client] = await Promise.all([loadSdk(), getGaslessPins(deployment), getPolygonClient()]);
+    return new client.ethers.Contract(
         pins.transfer.address,
         core.gaslessTransferAbi as unknown as string[],
         client.provider,
     );
-    return transferContract;
-}
+});
 
 let viemClient: Client | null = null;
 /** A viem client for the SDK's outcome check, on top of the Wallet's ethers provider. */
@@ -193,18 +224,23 @@ async function getViemClient(): Promise<Client> {
     return viemClient;
 }
 
-/** The sender's next intent nonce, `nonces(from)` at the latest block. */
-async function readIntentNonce(from: string): Promise<bigint> {
-    const contract = await getTransferContract();
+/** The sender's next intent nonce on the deployment, `nonces(from)` at the latest block. */
+async function readIntentNonce(deployment: GaslessDeployment, from: string): Promise<bigint> {
+    const contract = await getTransferContract(deployment);
     return BigInt((await contract.nonces(from)).toString());
 }
 
 /**
- * The relay's fee for a permit transfer of the given token, in token units. Refuses quotes above the Wallet's
+ * The current relay's fee for a permit transfer of the given token, in token units. Refuses quotes above the Wallet's
  * `maxAcceptableFee`; the Keyguard applies the same limit when signing.
  */
 export async function quoteGaslessFee(token: string): Promise<GaslessFeeQuote> {
-    const [{ core }, pins, relay] = await Promise.all([loadSdk(), getGaslessPins(), getRelayClient()]);
+    const deployment = requireCurrentGaslessDeployment();
+    const [{ core }, pins, relay] = await Promise.all([
+        loadSdk(),
+        getGaslessPins(deployment),
+        getRelayClient(deployment),
+    ]);
     // E.g. USDT on test networks, see `gasless.testTokens` in the config
     if (!core.findPinnedToken(pins, token)) throw new Error('This token cannot be sent on this network');
     const { config } = useConfig();
@@ -222,8 +258,12 @@ export async function quoteGaslessFee(token: string): Promise<GaslessFeeQuote> {
     };
 }
 
-async function readPermitNonceAndCheckDomain(token: string, owner: string): Promise<number> {
-    const [{ core }, pins, client] = await Promise.all([loadSdk(), getGaslessPins(), getPolygonClient()]);
+async function readPermitNonceAndCheckDomain(
+    deployment: GaslessDeployment,
+    token: string,
+    owner: string,
+): Promise<number> {
+    const [{ core }, pins, client] = await Promise.all([loadSdk(), getGaslessPins(deployment), getPolygonClient()]);
     const pinned = core.findPinnedToken(pins, token);
     if (!pinned) throw new Error(`Token ${token} is not supported for gasless transfers`);
     const tokenContract = new client.ethers.Contract(pinned.address, TOKEN_ABI, client.provider);
@@ -265,13 +305,14 @@ function wentThrough(outcome: TransferOutcome) {
  */
 async function decidePayment(payment: GaslessPayment, timeoutMs?: number): Promise<TransferOutcome | null> {
     const store = useGaslessPaymentsStore();
+    const { latest, versions } = payment;
+    const deployment = deploymentOfRequest(latest.request);
     const [{ viem }, pins, client, relay] = await Promise.all([
         loadSdk(),
-        getGaslessPins(),
+        getGaslessPins(deployment),
         getViemClient(),
-        getRelayClient(),
+        getRelayClient(deployment),
     ]);
-    const { latest, versions } = payment;
     const outcome = await viem.waitForTransferOutcome(client, pins, { ...latest, versions }, { relay, timeoutMs });
     const nonce = BigInt(latest.request.nonce);
     if (wentThrough(outcome)) {
@@ -291,9 +332,16 @@ async function decidePayment(payment: GaslessPayment, timeoutMs?: number): Promi
 }
 
 const settling = new Set<string>();
-function settleInBackground(request: Pick<TransferRequest, 'from' | 'nonce'>) {
-    const payment = useGaslessPaymentsStore().state.payments[gaslessPaymentKey(request)];
+function settleInBackground(request: Pick<TransferRequest, 'from' | 'relay' | 'nonce'>) {
+    const store = useGaslessPaymentsStore();
+    const payment = store.state.payments[gaslessPaymentKey(request)];
     if (!payment || settling.has(payment.id)) return;
+    if (!getGaslessDeploymentOfRelay(payment.latest.request.relay)) {
+        // Its outcome cannot be checked anymore. A deployment is only removed from the config long after the deadlines
+        // of all payments signed for it passed, so no version can execute anymore.
+        store.forget(payment.latest.request);
+        return;
+    }
     settling.add(payment.id);
     decidePayment(payment).catch((error) => {
         // Not final yet, or the chain could not be read. Keep the payment and check again on the next launch.
@@ -329,7 +377,44 @@ const UNDECIDABLE_AFTER_MS = 60 * 60e3;
 const QUOTE_MIN_VALIDITY_SECONDS = 90;
 
 /**
- * Sends a gasless transfer from the active Polygon address.
+ * Waits for the outcome of a failed payment whose intent nonce is used, before the user sends to the same recipient
+ * again. Throws if the payment went through after all, or if its outcome is not known yet.
+ *
+ * @param nextNonce - The sender's current intent nonce on the payment's deployment.
+ */
+async function decideBeforeSendingAgain(payment: GaslessPayment, nextNonce: bigint) {
+    let outcome: TransferOutcome | null;
+    try {
+        outcome = await decidePayment(payment, DECIDE_TIMEOUT_MS);
+    } catch (error) {
+        if (Date.now() - payment.signedAt > UNDECIDABLE_AFTER_MS) {
+            // The outcome cannot be determined, e.g. as the RPC node does not serve the history of the block that used
+            // the nonce. Stop blocking new payments, but let the user check whether it went through first.
+            useGaslessPaymentsStore().settle(payment.latest.request, nextNonce);
+            throw new GaslessTransferError(
+                'It could not be determined whether your earlier payment to this recipient went through. Please '
+                    + 'check your transaction history before sending again.',
+                null,
+            );
+        }
+        throw new GaslessTransferError(
+            'Your previous payment is still being confirmed. Please try again in a few minutes.',
+            payment.latest.request,
+            // The nonce is used: a retry is never a correction
+            false,
+        );
+    }
+    if (outcome && wentThrough(outcome)) {
+        // The payment went through after all. Never sign again for it.
+        throw new GaslessTransferError(
+            'Your earlier payment to this recipient went through after all. No new payment was made.',
+            null,
+        );
+    }
+}
+
+/**
+ * Sends a gasless transfer from the active Polygon address, through the current deployment.
  *
  * @param sign - Asks the user to sign the transfer, via the Hub and Keyguard. Resolves to null if the user cancels.
  * @param corrects - When retrying a payment that failed (`GaslessTransferError.payment`), its latest signed version.
@@ -349,38 +434,65 @@ export async function sendGaslessTransfer({ token, to, amount, recipientLabel, q
     if (!addressInfo) throw new Error('No active Polygon address');
     const from = addressInfo.address;
 
-    const { maxTransferAmount } = useConfig().config.polygon.gasless;
-    if (maxTransferAmount !== null && amount > maxTransferAmount) {
-        throw new GaslessTransferError(
-            `During the test phase, at most ${maxTransferAmount / 1e6} USDC or USDT can be sent per transfer.`,
-            corrects || null,
-        );
-    }
-
+    const deployment = requireCurrentGaslessDeployment();
     const [{ core, relay: relayModule }, pins, relay] = await Promise.all([
         loadSdk(),
-        getGaslessPins(),
-        getRelayClient(),
+        getGaslessPins(deployment),
+        getRelayClient(deployment),
     ]);
     const client = await getPolygonClient();
     const store = useGaslessPaymentsStore();
 
-    // The sender's open payment. A new payment takes the sender's `nonces(from)`, which stays at the open payment's
-    // nonce until that one is decided, so there is at most one.
-    const open: GaslessPayment | undefined = Object.values(store.state.payments)
-        .filter(({ latest }) => core.sameAddress(latest.request.from, from))
-        .sort((a, b) => b.signedAt - a.signedAt)[0];
     // A payment of the same token to the same recipient that failed as far as the user was told (`corrects`, or as
     // recorded in the store) might still execute. Sending again is therefore a correction of its latest version, which
     // keeps its nonce, not a new payment. A payment that was settled already is decided, and a new payment is safe.
-    const isCorrectable = !!open
-        && core.sameAddress(open.latest.request.token, token)
-        && core.sameAddress(open.latest.request.to, to)
-        && (open.status !== GaslessPaymentStatus.SUBMITTED
-            || (!!corrects && gaslessPaymentKey(corrects) === gaslessPaymentKey(open.latest.request)));
-    corrects = isCorrectable ? open!.latest.request : undefined;
+    const isFailedPaymentToRecipient = ({ latest, status }: GaslessPayment) =>
+        core.sameAddress(latest.request.token, token)
+        && core.sameAddress(latest.request.to, to)
+        && (status !== GaslessPaymentStatus.SUBMITTED
+            || (!!corrects && gaslessPaymentKey(corrects) === gaslessPaymentKey(latest.request)));
+    const getSenderPayments = () => Object.values(store.state.payments)
+        .filter(({ latest }) => core.sameAddress(latest.request.from, from));
 
-    let nonce = await readIntentNonce(from);
+    // Open payments on earlier deployments, signed before the switch to the current one. Their intent nonces are
+    // independent of the current deployment's, but a failed payment to this recipient cannot be corrected through the
+    // current deployment anymore: it has to be decided before sending again.
+    for (const open of getSenderPayments()) {
+        const openDeployment = getGaslessDeploymentOfRelay(open.latest.request.relay);
+        if (!openDeployment) {
+            // A deployment that is no longer configured: the payment is past its deadline, and gets forgotten
+            settleInBackground(open.latest.request);
+            continue;
+        }
+        if (isSameGaslessDeployment(openDeployment, deployment)) continue;
+        if (!isFailedPaymentToRecipient(open)) {
+            // Not in the way of a new payment. It is decided in the background.
+            settleInBackground(open.latest.request);
+            continue;
+        }
+        const openDeploymentNonce = await readIntentNonce(openDeployment, from); // eslint-disable-line no-await-in-loop
+        if (openDeploymentNonce <= BigInt(open.latest.request.nonce)) {
+            settleInBackground(open.latest.request);
+            throw new GaslessTransferError(
+                'Your previous payment to this recipient might still go through. Please wait until it completed or '
+                    + 'expired, which takes up to 15 minutes, before sending again.',
+                open.latest.request,
+                // It cannot be corrected through the current deployment
+                false,
+            );
+        }
+        await decideBeforeSendingAgain(open, openDeploymentNonce); // eslint-disable-line no-await-in-loop
+    }
+
+    // The sender's open payment on the current deployment. A new payment takes the sender's `nonces(from)`, which stays
+    // at the open payment's nonce until that one is decided, so there is at most one. Read from the store again, as
+    // payments may have been settled while waiting above.
+    const open: GaslessPayment | undefined = getSenderPayments()
+        .filter(({ latest }) => isSameGaslessDeployment(getGaslessDeploymentOfRelay(latest.request.relay), deployment))
+        .sort((a, b) => b.signedAt - a.signedAt)[0];
+    corrects = open && isFailedPaymentToRecipient(open) ? open.latest.request : undefined;
+
+    let nonce = await readIntentNonce(deployment, from);
     if (open && nonce > BigInt(open.latest.request.nonce) && !corrects) {
         // The open payment's nonce is used, so none of its versions can execute anymore. A payment of another token or
         // to another recipient (or one the user was not told failed) is a new payment, which is safe to sign. The open
@@ -388,34 +500,9 @@ export async function sendGaslessTransfer({ token, to, amount, recipientLabel, q
         settleInBackground(open.latest.request);
     } else if (open && nonce > BigInt(open.latest.request.nonce)) {
         // The open payment's nonce is used: it is decided once its block is final. Never sign a correction for it.
-        let outcome: TransferOutcome | null;
-        try {
-            outcome = await decidePayment(open, DECIDE_TIMEOUT_MS);
-        } catch (error) {
-            if (Date.now() - open.signedAt > UNDECIDABLE_AFTER_MS) {
-                // The outcome cannot be determined, e.g. as the RPC node does not serve the history of the block that
-                // used the nonce. Stop blocking new payments, but let the user check whether it went through first.
-                store.settle(open.latest.request, nonce);
-                throw new GaslessTransferError(
-                    'It could not be determined whether your earlier payment to this recipient went through. Please '
-                        + 'check your transaction history before sending again.',
-                    null,
-                );
-            }
-            throw new GaslessTransferError(
-                'Your previous payment is still being confirmed. Please try again in a few minutes.',
-                corrects || null,
-            );
-        }
-        if (outcome && wentThrough(outcome) && corrects) {
-            // The payment went through after all. Never sign again for it.
-            throw new GaslessTransferError(
-                'Your earlier payment to this recipient went through after all. No new payment was made.',
-                null,
-            );
-        }
+        await decideBeforeSendingAgain(open, nonce);
         corrects = undefined;
-        nonce = await readIntentNonce(from);
+        nonce = await readIntentNonce(deployment, from);
     } else if (open && !corrects) {
         // The open payment might still execute, and a new payment would get the same nonce
         settleInBackground(open.latest.request);
@@ -425,13 +512,15 @@ export async function sendGaslessTransfer({ token, to, amount, recipientLabel, q
             null,
         );
     }
-    if (!corrects && nonce < BigInt(store.state.minNonces[from.toLowerCase()] || '0')) {
+    const minNonce = store.state.minNonces[gaslessSenderKey(deployment.transferContract, from)];
+    if (!corrects && nonce < BigInt(minNonce || '0')) {
         // An RPC node behind the chain could hand out a nonce that an earlier payment used
         throw new GaslessTransferError('The Polygon network is not up to date. Please try again shortly.', null);
     }
     const intentNonce = corrects ? corrects.nonce : nonce.toString();
 
     if (!quote || quote.token.toLowerCase() !== token.toLowerCase()
+        || !isSameGaslessDeployment(getGaslessDeploymentOfRelay(quote.relay), deployment)
         || quote.expiresAt < Date.now() / 1000 + QUOTE_MIN_VALIDITY_SECONDS) {
         // Leave the user time to confirm in the Keyguard while the quote is still valid
         quote = await quoteGaslessFee(token);
@@ -445,7 +534,7 @@ export async function sendGaslessTransfer({ token, to, amount, recipientLabel, q
     amount = Math.min(amount, Math.max(balance - fee, 0));
     if (amount <= 0) throw new GaslessTransferError('Insufficient balance to pay the fee', corrects || null);
 
-    const tokenNonce = await readPermitNonceAndCheckDomain(token, from);
+    const tokenNonce = await readPermitNonceAndCheckDomain(deployment, token, from);
 
     const signed = await sign({
         request: {
@@ -521,7 +610,7 @@ export async function sendGaslessTransfer({ token, to, amount, recipientLabel, q
                     if (error.code === 'internal_error') unclear = true;
                     if ((error.code === 'sender_busy' || error.code === 'nonce_too_high')
                         // eslint-disable-next-line no-await-in-loop
-                        && await readIntentNonce(from) > BigInt(request.nonce)) {
+                        && await readIntentNonce(deployment, from) > BigInt(request.nonce)) {
                         // The nonce was used meanwhile: the payment is decided. Its outcome tells how.
                         settleInBackground(request);
                         throw new GaslessTransferError(

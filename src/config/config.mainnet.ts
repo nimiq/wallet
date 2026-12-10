@@ -172,6 +172,7 @@ export default {
     nimiqPay: {
         cosignerPublicKeys: [
             '91b21f4b100273bd7034f6369c29d1f7ba72dba7de6720ad3cd8b81916218913',
+            '12636363d6bbaa599bef8997a2c8e20dd6464b635aba3e6fd8fafc55a58dba3a',
         ],
     },
 

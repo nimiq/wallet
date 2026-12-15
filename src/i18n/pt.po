@@ -2095,6 +2095,7 @@ msgid "p.a."
 msgstr "p.a"
 
 #: src/components/staking/StakingRewardsListItem.vue:27
+#: src/composables/useTransactionList.ts:136
 msgid "Paid out by {validator}"
 msgstr "Pago por {validator}"
 
@@ -2874,6 +2875,7 @@ msgid "Staking overview"
 msgstr "Overview da participação"
 
 #: src/components/staking/StakingRewardsListItem.vue:20
+#: src/composables/useTransactionList.ts:135
 msgid "Staking rewards"
 msgstr "Recompensas de participação"
 
@@ -3267,8 +3269,8 @@ msgstr "Isto pode levar até {min} minutos."
 #: src/components/UsdcTransactionList.vue:227
 #: src/components/UsdtTransactionList.vue:205
 #: src/components/UsdtTransactionList.vue:227
-#: src/composables/useTransactionList.ts:149
-#: src/composables/useTransactionList.ts:208 src/lib/StakingUtils.ts:183
+#: src/composables/useTransactionList.ts:173
+#: src/composables/useTransactionList.ts:232 src/lib/StakingUtils.ts:183
 msgid "This month"
 msgstr "Este mês"
 

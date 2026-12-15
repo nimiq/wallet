@@ -1924,6 +1924,7 @@ msgid "p.a."
 msgstr ""
 
 #: src/components/staking/StakingRewardsListItem.vue:27
+#: src/composables/useTransactionList.ts:136
 msgid "Paid out by {validator}"
 msgstr ""
 
@@ -2639,6 +2640,7 @@ msgid "Staking overview"
 msgstr ""
 
 #: src/components/staking/StakingRewardsListItem.vue:20
+#: src/composables/useTransactionList.ts:135
 msgid "Staking rewards"
 msgstr ""
 
@@ -2991,8 +2993,8 @@ msgstr ""
 #: src/components/UsdcTransactionList.vue:227
 #: src/components/UsdtTransactionList.vue:205
 #: src/components/UsdtTransactionList.vue:227
-#: src/composables/useTransactionList.ts:149
-#: src/composables/useTransactionList.ts:208
+#: src/composables/useTransactionList.ts:173
+#: src/composables/useTransactionList.ts:232
 #: src/lib/StakingUtils.ts:183
 msgid "This month"
 msgstr ""

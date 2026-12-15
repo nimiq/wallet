@@ -76,21 +76,23 @@ export function useTransactionList(options: UseTransactionListOptions) {
     const { state: addresses$, transactionsForActiveAddress } = useAddressStore();
     const { isFetchingTxHistory } = useNetworkStore();
     const { getLabel: getContactLabel } = useContactsStore();
-    const { monthlyRewards } = useStakingStore();
+    const { monthlyRewards, validators } = useStakingStore();
     const { isMobile } = useWindowSize();
 
     // Height of items in pixel
     const itemSize = computed(() => isMobile.value ? 68 : 72); // mobile: 64px + 4px margin between items
 
+    const searchStrings = computed(
+        () => options.searchString.value.toUpperCase().split(' ').filter((value) => value !== ''),
+    );
+
     // Apply search filter
     const filteredTxs = computed(() => {
-        if (!options.searchString.value) {
+        if (!searchStrings.value.length) {
             return transactionsForActiveAddress.value.filter(
                 (tx) => tx.recipient !== STAKING_CONTRACT_ADDRESS && tx.sender !== STAKING_CONTRACT_ADDRESS,
             );
         }
-
-        const searchStrings = options.searchString.value.toUpperCase().split(' ').filter((value) => value !== '');
 
         return transactionsForActiveAddress.value.filter((tx) => {
             // Skip staking and unstaking transactions
@@ -116,13 +118,35 @@ export function useTransactionList(options: UseTransactionListOptions) {
                 ${data.value.toUpperCase()}
                 ${parseData(tx.data.raw).toUpperCase()}
             `;
-            return searchStrings.every((searchString) => concatenatedTxStrings.includes(searchString));
+            return searchStrings.value.every((searchString) => concatenatedTxStrings.includes(searchString));
         });
     });
 
+    const filteredMonthlyRewards = computed(() => {
+        if (!searchStrings.value.length) return monthlyRewards.value;
+
+        return new Map([...monthlyRewards.value].filter(([, { validators: validatorAddresses }]) => {
+            // Search the texts displayed in StakingRewardsListItem, and the validator addresses.
+            const validatorNames = validatorAddresses.map((address) => {
+                const validator = validators.value[address];
+                return validator && 'name' in validator ? validator.name : address;
+            });
+            const concatenatedRewardStrings = `
+                ${$t('Staking rewards')}
+                ${$t('Paid out by {validator}', { validator: validatorNames.join(' ') })}
+                ${validatorAddresses.map((address) => address.replace(/\s/g, '')).join(' ')}
+            `.toUpperCase();
+            return searchStrings.value.every((searchString) => concatenatedRewardStrings.includes(searchString));
+        }));
+    });
+
     const transactions = computed(() => {
+        // While searching, rewards can match without any transaction matching.
+        const hasFoundRewards = searchStrings.value.length > 0 && filteredMonthlyRewards.value.size > 0;
+        const isEmpty = !filteredTxs.value.length && !hasFoundRewards;
+
         // Display loading transactions
-        if (!filteredTxs.value.length && isFetchingTxHistory.value && options.scrollerBuffer !== undefined) {
+        if (isEmpty && isFetchingTxHistory.value && options.scrollerBuffer !== undefined) {
             // create just as many placeholders that the scroller doesn't start recycling them because the loading
             // animation breaks for recycled entries due to the animation delay being off.
             const listHeight = window.innerHeight - 220; // approximated to avoid enforced layouting by offsetHeight
@@ -130,7 +154,7 @@ export function useTransactionList(options: UseTransactionListOptions) {
             return [...new Array(placeholderCount)].map((e, i) => ({ transactionHash: i, loading: true }));
         }
 
-        if (!filteredTxs.value.length) return [];
+        if (isEmpty) return [];
 
         const txs = filteredTxs.value;
 
@@ -145,7 +169,7 @@ export function useTransactionList(options: UseTransactionListOptions) {
         let hasThisMonthLabel = false;
 
         // Handle pending transactions first
-        if (txs[n].state === TransactionState.PENDING) {
+        if (txs[n] && txs[n].state === TransactionState.PENDING) {
             transactionsWithMonths.push({ transactionHash: $t('This month'), isLatestMonth });
             isLatestMonth = false;
             hasThisMonthLabel = true;
@@ -179,7 +203,7 @@ export function useTransactionList(options: UseTransactionListOptions) {
 
         // Collect all months that have rewards
         const monthsWithRewards = new Set<string>();
-        for (const [monthKey] of monthlyRewards.value) {
+        for (const [monthKey] of filteredMonthlyRewards.value) {
             const [year, month] = monthKey.split('-');
             const monthNum = parseInt(month, 10) - 1; // Convert back to 0-based month
             const monthYear = `${monthNum}.${year}`;
@@ -226,7 +250,7 @@ export function useTransactionList(options: UseTransactionListOptions) {
             }
 
             // Add monthly reward if exists
-            const monthlyReward = monthlyRewards.value.get(monthKey);
+            const monthlyReward = filteredMonthlyRewards.value.get(monthKey);
             if (monthlyReward) {
                 transactionsWithMonths.push({
                     transactionHash: `monthly-reward-${monthKey}`,

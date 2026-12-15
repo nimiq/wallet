@@ -56,7 +56,8 @@ export const useSettingsStore = createStore({
         colorMode: ColorMode.AUTOMATIC,
         amountsHidden: false,
         btcDecimals: 5,
-        btcUnit: BtcUnits.btc,
+        // Copied, as stored settings get merged into this object in place, see mergeReactively in storage.ts.
+        btcUnit: { ...BtcUnits.btc },
         usdcDecimals: 2,
         swipingEnabled: -1,
         trials: [],
@@ -97,7 +98,7 @@ export const useSettingsStore = createStore({
             this.state.btcDecimals = num;
         },
         setBtcUnit(unit: 'btc' | 'mbtc') {
-            this.state.btcUnit = BtcUnits[unit];
+            this.state.btcUnit = { ...BtcUnits[unit] };
         },
         setUsdcDecimals(num: UsdcDecimals = 2) {
             this.state.usdcDecimals = num;

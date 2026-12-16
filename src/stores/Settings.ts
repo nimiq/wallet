@@ -56,7 +56,7 @@ export const useSettingsStore = createStore({
         colorMode: ColorMode.AUTOMATIC,
         amountsHidden: false,
         btcDecimals: 5,
-        // Copied, as stored settings get merged into this object in place, see mergeReactively in storage.ts.
+        // Copied, such that changes to the state can not modify the shared BtcUnits.
         btcUnit: { ...BtcUnits.btc },
         usdcDecimals: 2,
         swipingEnabled: -1,

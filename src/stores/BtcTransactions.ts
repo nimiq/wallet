@@ -5,6 +5,7 @@ import { TransactionDetails, PlainOutput, TransactionState } from '@nimiq/electr
 import { SwapAsset } from '@nimiq/fastspot-api';
 import { useFiatStore } from './Fiat';
 import { CryptoCurrency, FiatCurrency, FIAT_API_PROVIDER_TX_HISTORY, FIAT_PRICE_UNAVAILABLE } from '../lib/Constants';
+import { batchStateChanges } from '../lib/BatchStateChanges';
 import { useBtcAddressStore } from './BtcAddress';
 import { isHtlcFunding, isHtlcRefunding, isHtlcSettlement, HTLC_ADDRESS_LENGTH } from '../lib/BtcHtlcDetection';
 import { useSwapsStore } from './Swaps';
@@ -180,20 +181,22 @@ export const useBtcTransactionsStore = createStore({
                     FIAT_API_PROVIDER_TX_HISTORY,
                 );
 
-                for (let tx of historicTransactions) {
-                    const exchangeRate = historicExchangeRates.get(tx.timestamp * 1000);
-                    // Get the newest transaction from the store in case the object changed in the meantime due to
-                    // calculation of txDetails in addTransactions.
-                    tx = this.state.transactions[tx.transactionHash] as typeof tx || tx;
-                    for (const output of tx.outputs) {
-                        Vue.set(output.fiatValue!, historyFiatCurrency, exchangeRate !== undefined
-                            ? exchangeRate * (output.value / 1e8)
-                            : FIAT_PRICE_UNAVAILABLE,
-                        );
-                    }
+                batchStateChanges(this, (state) => {
+                    for (let tx of historicTransactions) {
+                        const exchangeRate = historicExchangeRates.get(tx.timestamp * 1000);
+                        // Get the newest transaction from the store in case the object changed in the meantime due to
+                        // calculation of txDetails in addTransactions.
+                        tx = state.transactions[tx.transactionHash] as typeof tx || tx;
+                        for (const output of tx.outputs) {
+                            Vue.set(output.fiatValue!, historyFiatCurrency, exchangeRate !== undefined
+                                ? exchangeRate * (output.value / 1e8)
+                                : FIAT_PRICE_UNAVAILABLE,
+                            );
+                        }
 
-                    scheduledHistoricFiatAmountUpdates[historyFiatCurrency]!.delete(tx.transactionHash);
-                }
+                        scheduledHistoricFiatAmountUpdates[historyFiatCurrency]!.delete(tx.transactionHash);
+                    }
+                });
             }
 
             // Manually notify the store of the deep changes to trigger subscriptions.

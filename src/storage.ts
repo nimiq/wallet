@@ -382,14 +382,23 @@ async function initStoreStore<State extends StateTree, StoredState>(
 }
 
 // Merges like pinia's patch, recursing into plain objects and replacing other values, but adds new keys reactively.
-function mergeReactively(target: Record<string, any>, patch: Record<string, any>) {
+function mergeReactively(state: Record<string, any>, patch: Record<string, any>) {
     for (const [key, value] of Object.entries(patch)) {
-        if (isPlainObject(target[key]) && isPlainObject(value)) {
-            mergeReactively(target[key], value);
-        } else {
-            set(target, key, value);
-        }
+        // Set each entry of the state only once, with the fully merged value, instead of setting nested keys one by
+        // one. Every change to the state synchronously triggers pinia's deep watcher, which traverses the entire state,
+        // such that adding entries of large dictionaries, like transactions, individually takes quadratic time.
+        set(state, key, mergeValues(state[key], value));
     }
+}
+
+// Returns the merged value as a new object, without modifying current.
+function mergeValues(current: unknown, patch: unknown): unknown {
+    if (!isPlainObject(current) || !isPlainObject(patch)) return patch;
+    const merged = { ...current };
+    for (const [key, value] of Object.entries(patch)) {
+        merged[key] = mergeValues(current[key], value);
+    }
+    return merged;
 }
 
 function isPlainObject(value: unknown): value is Record<string, any> {

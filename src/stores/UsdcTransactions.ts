@@ -6,6 +6,7 @@ import { createStore } from 'pinia';
 import config from 'config';
 import { useFiatStore } from './Fiat';
 import { CryptoCurrency, FiatCurrency, FIAT_API_PROVIDER_TX_HISTORY, FIAT_PRICE_UNAVAILABLE } from '../lib/Constants';
+import { batchStateChanges } from '../lib/BatchStateChanges';
 import { useSwapsStore } from './Swaps';
 // import { getPolygonClient } from '../ethers';
 
@@ -197,18 +198,20 @@ export const useUsdcTransactionsStore = createStore({
                     FIAT_API_PROVIDER_TX_HISTORY,
                 );
 
-                for (let tx of historicTransactions) {
-                    const exchangeRate = historicExchangeRates.get(tx.timestamp * 1000);
-                    // Get the newest transaction object from the store in case it changed (which for the USDC
-                    // transaction store it doesn't do, but doesn't hurt to make the code more resilient).
-                    tx = this.state.transactions[tx.transactionHash] as typeof tx || tx;
-                    Vue.set(tx.fiatValue!, historyFiatCurrency, exchangeRate !== undefined
-                        ? exchangeRate * (tx.value / 1e6)
-                        : FIAT_PRICE_UNAVAILABLE,
-                    );
+                batchStateChanges(this, (state) => {
+                    for (let tx of historicTransactions) {
+                        const exchangeRate = historicExchangeRates.get(tx.timestamp * 1000);
+                        // Get the newest transaction object from the store in case it changed (which for the USDC
+                        // transaction store it doesn't do, but doesn't hurt to make the code more resilient).
+                        tx = state.transactions[tx.transactionHash] as typeof tx || tx;
+                        Vue.set(tx.fiatValue!, historyFiatCurrency, exchangeRate !== undefined
+                            ? exchangeRate * (tx.value / 1e6)
+                            : FIAT_PRICE_UNAVAILABLE,
+                        );
 
-                    scheduledHistoricFiatAmountUpdates[historyFiatCurrency]!.delete(tx.transactionHash);
-                }
+                        scheduledHistoricFiatAmountUpdates[historyFiatCurrency]!.delete(tx.transactionHash);
+                    }
+                });
             }
 
             // Manually notify the store of the deep changes to trigger subscriptions.

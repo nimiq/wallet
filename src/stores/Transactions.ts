@@ -12,6 +12,7 @@ import {
     FIAT_API_PROVIDER_TX_HISTORY,
     FIAT_PRICE_UNAVAILABLE,
 } from '../lib/Constants';
+import { batchStateChanges } from '../lib/BatchStateChanges';
 import { detectProxyTransactions, cleanupKnownProxyTransactions } from '../lib/ProxyDetection';
 import { useSwapsStore } from './Swaps';
 import { getNetworkClient } from '../network';
@@ -204,17 +205,19 @@ export const useTransactionsStore = createStore({
                     FIAT_API_PROVIDER_TX_HISTORY,
                 );
 
-                for (let tx of historicTransactions) {
-                    const exchangeRate = historicExchangeRates.get(toMs(tx.timestamp));
-                    // Get the newest transaction from the store in case it was updated via setRelatedTransaction.
-                    tx = this.state.transactions[tx.transactionHash] as typeof tx || tx;
-                    Vue.set(tx.fiatValue!, historyFiatCurrency, exchangeRate !== undefined
-                        ? exchangeRate * (tx.value / 1e5)
-                        : FIAT_PRICE_UNAVAILABLE,
-                    );
+                batchStateChanges(this, (state) => {
+                    for (let tx of historicTransactions) {
+                        const exchangeRate = historicExchangeRates.get(toMs(tx.timestamp));
+                        // Get the newest transaction from the store in case it was updated via setRelatedTransaction.
+                        tx = state.transactions[tx.transactionHash] as typeof tx || tx;
+                        Vue.set(tx.fiatValue!, historyFiatCurrency, exchangeRate !== undefined
+                            ? exchangeRate * (tx.value / 1e5)
+                            : FIAT_PRICE_UNAVAILABLE,
+                        );
 
-                    scheduledHistoricFiatAmountUpdates[historyFiatCurrency]!.delete(tx.transactionHash);
-                }
+                        scheduledHistoricFiatAmountUpdates[historyFiatCurrency]!.delete(tx.transactionHash);
+                    }
+                });
             }
 
             // Manually notify the store of the deep changes to trigger subscriptions.

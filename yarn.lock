@@ -1434,10 +1434,9 @@
   dependencies:
     nanoid "^3.1.20"
 
-"@nimiq/core@^2.20.0", "@nimiq/core@^2.21.0":
-  version "2.22.0"
-  resolved "https://registry.yarnpkg.com/@nimiq/core/-/core-2.22.0.tgz#b3ce9ad71ba43a8b9ce7ab9f65d68e122f94d245"
-  integrity sha512-VLlbSOLafAIGU81hAscq20+YrCrdj2wYkK5LaaN3fN9h9P8HmZu9T26CooQ3OLe/3l6bIMqgTVkbsgBHrbTcqQ==
+"@nimiq/core@^2.20.0", "@nimiq/core@^2.21.0", "@nimiq/core@file:./vendor/nimiq-core-2.25.0-bridge.8469d7cb.tgz":
+  version "2.25.0"
+  resolved "file:./vendor/nimiq-core-2.25.0-bridge.8469d7cb.tgz#6aa5651121543f9b1fb7669fe8896412320f3c7f"
   dependencies:
     comlink "^4.4.1"
     vite-plugin-wasm "^3.5.0"

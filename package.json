@@ -25,7 +25,7 @@
     "@adapttive/vue-markdown": "^4.0.1",
     "@formatjs/intl-displaynames": "^3.3.4",
     "@linusborg/vue-simple-portal": "^0.1.4",
-    "@nimiq/core": "^2.21.0",
+    "@nimiq/core": "file:./vendor/nimiq-core-2.25.0-bridge.8469d7cb.tgz",
     "@nimiq/electrum-client": "https://github.com/nimiq/electrum-client#build",
     "@nimiq/fastspot-api": "^1.10.3",
     "@nimiq/gasless-sdk": "^0.2.0",
@@ -91,6 +91,9 @@
     "sass-loader": "^8.0.2",
     "typescript": "~4.5.5",
     "vue-template-compiler": "^2.6.11"
+  },
+  "resolutions": {
+    "@nimiq/core": "file:./vendor/nimiq-core-2.25.0-bridge.8469d7cb.tgz"
   },
   "license": "Apache-2.0"
 }

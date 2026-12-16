@@ -8,20 +8,17 @@ import { ENV_TEST } from '../lib/Constants';
 // On this branch, the testnet config is for the public devnet of the NIM bridge, which runs the albatross-next-devnet
 // branch of core-rs-albatross. Only NIM is enabled, and services that don't exist for the devnet are disabled.
 export default {
-    hubEndpoint: 'https://hub.bridge.nimiq-testnet.com',
+    hubEndpoint: 'https://hub.bridge.nimiq-devnet.com',
     environment: ENV_TEST,
     nimiqNetwork: 'devalbatross',
     nimiqSeeds: [
-        '/dns4/seed1.bridge.nimiq-testnet.com/tcp/8443/wss',
-        '/dns4/seed2.bridge.nimiq-testnet.com/tcp/8443/wss',
-        '/dns4/seed3.bridge.nimiq-testnet.com/tcp/8443/wss',
-        '/dns4/seed4.bridge.nimiq-testnet.com/tcp/8443/wss',
+        '/dns4/seed1.bridge.nimiq-devnet.com/tcp/8443/wss',
     ],
     // Whether nimiq.watch, which provides the block explorer and the data for the history export, covers the network.
     nimiqExplorer: false,
     disableNetworkInteraction: false,
     showHelpButton: true,
-    faucetEndpoint: 'https://faucet.bridge.nimiq-testnet.com',
+    faucetEndpoint: 'https://faucet.bridge.nimiq-devnet.com',
     reportToSentry: false,
     enableBitcoin: false,
     pageVisibilityTxRefreshInterval: 2 * 60e3, // 2 minutes

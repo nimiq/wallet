@@ -3247,9 +3247,9 @@ caniuse-api@^3.0.0:
     lodash.uniq "^4.5.0"
 
 caniuse-lite@^1.0.0, caniuse-lite@^1.0.30001297, caniuse-lite@^1.0.30001809:
-  version "1.0.30001833"
-  resolved "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001833.tgz"
-  integrity sha512-XJcnnYFV24XmwtjzSWuL0kXxIzVT7o7V3FQevoF/jfMn4AYLhr3FGXAzUwyS82mXyVW6X9i9rb4SgB/jUPPYFA==
+  version "1.0.30001834"
+  resolved "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001834.tgz"
+  integrity sha512-m7Jffh8Vc/0K0JdR3aX6Z7iwvq1uzJpGUCTdaiQwBCv2XY7RTB1+m4n102UYldosdAgKCDoilszszKnFxIetPA==
 
 case-sensitive-paths-webpack-plugin@^2.3.0:
   version "2.3.0"

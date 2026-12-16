@@ -1,6 +1,9 @@
 <template>
     <Modal class="transaction-modal" :class="{'not-executed': transaction.executionResult === false}">
-        <PageHeader :class="{'inline-header': !peerLabel && !(isSwapProxy && !swapData)}">
+        <PageHeader :class="{
+            'inline-header': !peerLabel && !(isSwapProxy && !swapData),
+            'bridge-header': bridgeInfo,
+        }">
 
             <template v-if="isCancelledSwap">{{ $t('Cancelled Swap') }}</template>
 
@@ -51,6 +54,8 @@
                     <label>{{ peerLabel || peerAddress.substring(0, 9) }}</label>
                 </template>
             </i18n>
+
+            <template v-else-if="bridgeInfo">{{ bridgeTitle }}</template>
 
             <i18n v-else-if="!isCashlink && isIncoming" path="Transaction from {address}" :tag="false">
                 <template v-slot:address>
@@ -111,6 +116,7 @@
                         <UsdtIcon v-else-if="swapData && swapData.asset === SwapAsset.USDT_MATIC"/>
                         <BankIcon v-else-if="swapData && swapData.asset === SwapAsset.EUR"/>
                         <StakingIcon v-else-if="peerAddress === constants.STAKING_CONTRACT_ADDRESS" full-size/>
+                        <BridgeIcon v-else-if="bridgeInfo"/>
                         <Identicon v-else :address="peerAddress"/>
                         <div v-if="isCashlink" class="cashlink-or-swap"><CashlinkSmallIcon/></div>
                         <div v-if="swapInfo || isSwapProxy" class="cashlink-or-swap"><SwapMediumIcon/></div>
@@ -155,6 +161,7 @@
                         <UsdtIcon v-else-if="swapData && swapData.asset === SwapAsset.USDT_MATIC"/>
                         <BankIcon v-else-if="swapData && swapData.asset === SwapAsset.EUR"/>
                         <StakingIcon v-else-if="peerAddress === constants.STAKING_CONTRACT_ADDRESS" full-size/>
+                        <BridgeIcon v-else-if="bridgeInfo"/>
                         <Identicon v-else :address="peerAddress"/>
                         <div v-if="isCashlink" class="cashlink-or-swap"><CashlinkSmallIcon/></div>
                         <div v-if="swapInfo || isSwapProxy" class="cashlink-or-swap"><SwapMediumIcon/></div>
@@ -313,7 +320,24 @@
                     </template>
                 </div>
 
-                <div v-if="data && peerAddress !== constants.STAKING_CONTRACT_ADDRESS" class="message">
+                <div v-if="bridgeInfo && bridgeInfo.chain" class="message bridge-details flex-column">
+                    <template v-if="bridgeInfo.evmRecipient">
+                        <span class="detail-label">{{ $t('Recipient on {chain}', { chain: bridgeInfo.chain }) }}</span>
+                        <Copyable :text="bridgeInfo.evmRecipient" class="evm-address">
+                            {{ bridgeInfo.evmRecipient }}
+                        </Copyable>
+                    </template>
+                    <i18n v-else-if="transaction.fee" path="{amount} bridged, minus {fee} fee" tag="span">
+                        <template #amount>
+                            <Amount :amount="transaction.value + transaction.fee" value-mask/>
+                        </template>
+                        <template #fee>
+                            <Amount :amount="transaction.fee" value-mask/>
+                        </template>
+                    </i18n>
+                    <span class="detail-label">{{ $t('Bridge nonce: {nonce}', { nonce: bridgeInfo.nonce }) }}</span>
+                </div>
+                <div v-else-if="data && peerAddress !== constants.STAKING_CONTRACT_ADDRESS" class="message">
                     {{ data }}
                 </div>
             </div>
@@ -355,6 +379,7 @@ import {
     Identicon,
     ArrowRightIcon,
     AddressDisplay,
+    Copyable,
     FiatAmount,
     Tooltip,
     InfoCircleSmallIcon,
@@ -380,6 +405,7 @@ import BitcoinIcon from '../icons/BitcoinIcon.vue';
 import UsdcIcon from '../icons/UsdcIcon.vue';
 import UsdtIcon from '../icons/UsdtIcon.vue';
 import BankIcon from '../icons/BankIcon.vue';
+import BridgeIcon from '../icons/BridgeIcon.vue';
 import GroundedArrowUpIcon from '../icons/GroundedArrowUpIcon.vue';
 import GroundedArrowDownIcon from '../icons/GroundedArrowDownIcon.vue';
 import SwapMediumIcon from '../icons/SwapMediumIcon.vue';
@@ -408,6 +434,7 @@ import { assetToCurrency } from '../../lib/swap/utils/Assets';
 import InteractiveShortAddress from '../InteractiveShortAddress.vue';
 import TransactionDetailOasisPayoutStatus from '../TransactionDetailOasisPayoutStatus.vue';
 import { getStakingTransactionMeaning } from '../../lib/StakingUtils';
+import { BridgeTransactionType, getBridgeTransactionMeaning } from '../../lib/BridgeUtils';
 import { useTransactionInfo } from '../../composables/useTransactionInfo';
 import StakingIcon from '../icons/Staking/StakingIcon.vue';
 
@@ -436,6 +463,7 @@ export default defineComponent({
         const state = computed(() => transaction.value.state);
 
         const {
+            bridgeInfo,
             isCashlink,
             isSwapProxy,
             isCancelledSwap,
@@ -532,7 +560,18 @@ export default defineComponent({
             return null;
         });
 
+        const bridgeTitle = computed(() => {
+            if (!bridgeInfo.value) return '';
+            const { type, chain } = bridgeInfo.value;
+            if (!chain) return getBridgeTransactionMeaning(bridgeInfo.value);
+            return type === BridgeTransactionType.LOCK
+                ? $t('Bridge to {chain}', { chain })
+                : $t('Bridge from {chain}', { chain });
+        });
+
         const data = computed(() => {
+            if (bridgeInfo.value) return ''; // displayed as title and bridge details
+
             if (hubCashlink.value && hubCashlink.value.message) return hubCashlink.value.message;
 
             if (swapData.value && !isCancelledSwap.value) return '';
@@ -699,6 +738,8 @@ export default defineComponent({
 
         return {
             transaction,
+            bridgeInfo,
+            bridgeTitle,
             constants,
             state,
             TransactionState,
@@ -739,6 +780,7 @@ export default defineComponent({
         PageHeader,
         Modal,
         AddressDisplay,
+        Copyable,
         FiatAmount,
         Tooltip,
         InfoCircleSmallIcon,
@@ -752,6 +794,7 @@ export default defineComponent({
         UsdcIcon,
         UsdtIcon,
         BankIcon,
+        BridgeIcon,
         GroundedArrowUpIcon,
         GroundedArrowDownIcon,
         SwapMediumIcon,
@@ -795,6 +838,11 @@ export default defineComponent({
         &.failed svg {
             margin-right: 1rem;
         }
+    }
+
+    &.bridge-header ::v-deep .nq-h1 {
+        white-space: normal;
+        mask: none;
     }
 
     &.inline-header {
@@ -1088,6 +1136,26 @@ export default defineComponent({
     font-size: var(--body-size);
     line-height: 1.375;
     word-break: break-word;
+}
+
+.bridge-details {
+    align-items: center;
+    margin-top: 3rem;
+
+    .detail-label {
+        font-size: var(--small-size);
+        font-weight: 600;
+        color: var(--text-50);
+    }
+
+    .evm-address {
+        max-width: 26rem; // break the address into two similarly long lines
+        margin: 0.5rem 0;
+        padding: 0.5rem 1rem;
+        font-family: 'Fira Mono', monospace;
+        font-size: var(--small-size);
+        word-break: break-all;
+    }
 }
 
 .info-tooltip {

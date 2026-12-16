@@ -33,6 +33,7 @@
             <UsdtIcon v-else-if="swapData && swapData.asset === SwapAsset.USDT_MATIC"/>
             <BankIcon v-else-if="swapData && swapData.asset === SwapAsset.EUR"/>
             <StakingIcon v-else-if="peerAddress === constants.STAKING_CONTRACT_ADDRESS" full-size/>
+            <BridgeIcon v-else-if="bridgeInfo"/>
             <Identicon v-else :address="peerAddress" />
             <div v-if="isCashlink" class="cashlink-or-swap"><CashlinkXSmallIcon/></div>
             <div v-if="swapInfo || isSwapProxy" class="cashlink-or-swap"><SwapSmallIcon/></div>
@@ -99,6 +100,7 @@ import BitcoinIcon from './icons/BitcoinIcon.vue';
 import UsdcIcon from './icons/UsdcIcon.vue';
 import UsdtIcon from './icons/UsdtIcon.vue';
 import BankIcon from './icons/BankIcon.vue';
+import BridgeIcon from './icons/BridgeIcon.vue';
 import SwapSmallIcon from './icons/SwapSmallIcon.vue';
 import {
     FIAT_PRICE_UNAVAILABLE,
@@ -131,6 +133,7 @@ export default defineComponent({
         const transaction = computed(() => props.transaction);
 
         const {
+            bridgeInfo,
             data,
             isCashlink,
             isIncoming,
@@ -146,6 +149,7 @@ export default defineComponent({
         const { dateDay, dateMonth, dateTime } = useFormattedDate(timestamp);
 
         return {
+            bridgeInfo,
             constants,
             state,
             TransactionState,
@@ -179,6 +183,7 @@ export default defineComponent({
         UsdcIcon,
         UsdtIcon,
         BankIcon,
+        BridgeIcon,
         SwapSmallIcon,
         TransactionListOasisPayoutStatus,
         StakingIcon,

@@ -23,6 +23,7 @@ import { isProxyData, ProxyType } from '@/lib/ProxyDetection';
 import { parseData } from '@/lib/DataFormatting';
 import { assetToCurrency } from '@/lib/swap/utils/Assets';
 import { getStakingTransactionMeaning } from '@/lib/StakingUtils';
+import { getBridgeTransactionInfo, getBridgeTransactionMeaning } from '@/lib/BridgeUtils';
 
 import { i18n } from '@/i18n/i18n-setup';
 import { useOasisPayoutStatusUpdater } from './useOasisPayoutStatusUpdater';
@@ -70,6 +71,8 @@ export function useTransactionInfo(transaction: Ref<Transaction>) {
     // Data
     const isCashlink = computed(() => isProxyData(transaction.value.data.raw, ProxyType.CASHLINK));
 
+    const bridgeInfo = computed(() => getBridgeTransactionInfo(transaction.value));
+
     // Peer
     const peerAddress = computed(() => {
         if (swapData.value) {
@@ -99,6 +102,8 @@ export function useTransactionInfo(transaction: Ref<Transaction>) {
         return isIncoming.value ? transaction.value.sender : transaction.value.recipient;
     });
     const peerLabel = computed(() => {
+        if (bridgeInfo.value) return i18n.t('Bridge') as string;
+
         if (transaction.value.recipient === BURNER_ADDRESS) {
             // Only consider txs within the pre-staking window
             if (
@@ -165,6 +170,8 @@ export function useTransactionInfo(transaction: Ref<Transaction>) {
 
     // Data
     const data = computed(() => {
+        if (bridgeInfo.value) return getBridgeTransactionMeaning(bridgeInfo.value);
+
         if (isCashlink.value) {
             const { state: proxies$ } = useProxyStore();
             const cashlinkAddress = isIncoming.value ? transaction.value.sender : transaction.value.recipient;
@@ -235,6 +242,7 @@ export function useTransactionInfo(transaction: Ref<Transaction>) {
     });
 
     return {
+        bridgeInfo,
         data,
         isCancelledSwap,
         isCashlink,

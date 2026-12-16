@@ -10,6 +10,10 @@ msgstr ""
 msgid "{addresses} send and receive transactions."
 msgstr ""
 
+#: src/components/modals/TransactionModal.vue:330
+msgid "{amount} bridged, minus {fee} fee"
+msgstr ""
+
 #: src/components/modals/StablecoinSendModal.vue:190
 #: src/components/modals/StablecoinSendModal.vue:216
 #: src/components/swap/SwapModal.vue:66
@@ -28,7 +32,7 @@ msgid "{bankName} offers generic and individual IBANs."
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:321
-#: src/components/modals/TransactionModal.vue:333
+#: src/components/modals/TransactionModal.vue:357
 #: src/components/modals/UsdcTransactionModal.vue:263
 #: src/components/modals/UsdtTransactionModal.vue:244
 msgid "{count} Confirmation | {count} Confirmations"
@@ -59,7 +63,7 @@ msgstr ""
 msgid "{disabledAsset} swaps are currently under maintenance."
 msgstr ""
 
-#: src/components/modals/TransactionModal.vue:336
+#: src/components/modals/TransactionModal.vue:360
 msgid "{fee} fee"
 msgstr ""
 
@@ -294,8 +298,8 @@ msgid ""
 "to your account"
 msgstr ""
 
-#: src/components/modals/TransactionModal.vue:120
-#: src/components/modals/TransactionModal.vue:164
+#: src/components/modals/TransactionModal.vue:126
+#: src/components/modals/TransactionModal.vue:171
 #: src/components/UsdcAddressInfo.vue:10
 msgid "Add contact"
 msgstr ""
@@ -477,7 +481,7 @@ msgid "Backup"
 msgstr ""
 
 #: src/composables/useBtcTransactionInfo.ts:132
-#: src/composables/useTransactionInfo.ts:139
+#: src/composables/useTransactionInfo.ts:144
 #: src/composables/useUsdcTransactionInfo.ts:105
 #: src/composables/useUsdtTransactionInfo.ts:105
 msgid "Bank Account"
@@ -507,7 +511,7 @@ msgstr ""
 #: src/components/modals/WelcomeModal.vue:48
 #: src/components/swap/SwapBalanceBar.vue:19
 #: src/components/swap/SwapBalanceBar.vue:45
-#: src/composables/useTransactionInfo.ts:127
+#: src/composables/useTransactionInfo.ts:132
 #: src/composables/useUsdcTransactionInfo.ts:101
 #: src/composables/useUsdtTransactionInfo.ts:101
 msgid "Bitcoin"
@@ -522,14 +526,14 @@ msgid "Bitcoin Unit"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:318
-#: src/components/modals/TransactionModal.vue:330
+#: src/components/modals/TransactionModal.vue:354
 #: src/components/modals/UsdcTransactionModal.vue:260
 #: src/components/modals/UsdtTransactionModal.vue:241
 msgid "Block #{height}"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:329
-#: src/components/modals/TransactionModal.vue:343
+#: src/components/modals/TransactionModal.vue:367
 #: src/components/modals/UsdcTransactionModal.vue:273
 #: src/components/modals/UsdtTransactionModal.vue:254
 #: src/components/swap/SwapAnimation.vue:196
@@ -540,6 +544,26 @@ msgstr ""
 #: src/components/modals/MultisigAnnouncementModal.vue:17
 #: src/components/modals/PolygonActivationModal.vue:28
 msgid "blog post"
+msgstr ""
+
+#: src/composables/useTransactionInfo.ts:105
+msgid "Bridge"
+msgstr ""
+
+#: src/lib/BridgeUtils.ts:78
+msgid "Bridge creation"
+msgstr ""
+
+#: src/components/modals/TransactionModal.vue:569
+msgid "Bridge from {chain}"
+msgstr ""
+
+#: src/components/modals/TransactionModal.vue:338
+msgid "Bridge nonce: {nonce}"
+msgstr ""
+
+#: src/components/modals/TransactionModal.vue:568
+msgid "Bridge to {chain}"
 msgstr ""
 
 #: src/components/NetworkMapPeerList.vue:15
@@ -642,11 +666,11 @@ msgid "Cancel Swap"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:6
-#: src/components/modals/TransactionModal.vue:5
+#: src/components/modals/TransactionModal.vue:8
 #: src/components/modals/UsdcTransactionModal.vue:6
 #: src/components/modals/UsdtTransactionModal.vue:6
 #: src/composables/useBtcTransactionInfo.ts:113
-#: src/composables/useTransactionInfo.ts:122
+#: src/composables/useTransactionInfo.ts:127
 #: src/composables/useUsdcTransactionInfo.ts:90
 #: src/composables/useUsdtTransactionInfo.ts:90
 msgid "Cancelled Swap"
@@ -661,7 +685,7 @@ msgid "Cannot switch yet"
 msgstr ""
 
 #: src/components/TransactionList.vue:60
-#: src/composables/useTransactionInfo.ts:148
+#: src/composables/useTransactionInfo.ts:153
 msgid "Cashlink"
 msgstr ""
 
@@ -669,7 +693,7 @@ msgstr ""
 msgid "Cashlink Claiming"
 msgstr ""
 
-#: src/components/modals/TransactionModal.vue:43
+#: src/components/modals/TransactionModal.vue:46
 msgid "Cashlink from {address}"
 msgstr ""
 
@@ -677,7 +701,7 @@ msgstr ""
 msgid "Cashlink Funding"
 msgstr ""
 
-#: src/components/modals/TransactionModal.vue:49
+#: src/components/modals/TransactionModal.vue:52
 msgid "Cashlink to {address}"
 msgstr ""
 
@@ -1142,8 +1166,8 @@ msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:21
 #: src/components/modals/BtcTransactionModal.vue:36
-#: src/components/modals/TransactionModal.vue:18
-#: src/components/modals/TransactionModal.vue:33
+#: src/components/modals/TransactionModal.vue:21
+#: src/components/modals/TransactionModal.vue:36
 #: src/components/modals/UsdcTransactionModal.vue:18
 #: src/components/modals/UsdcTransactionModal.vue:30
 #: src/components/modals/UsdtTransactionModal.vue:18
@@ -1151,18 +1175,22 @@ msgstr ""
 msgid "Euro"
 msgstr ""
 
+#: src/lib/BridgeUtils.ts:94
+msgid "EVM chain {id}"
+msgstr ""
+
 #: src/components/swap/SwapModal.vue:82
 msgid "Exchange rate"
 msgstr ""
 
-#: src/components/TransactionListItem.vue:48
+#: src/components/TransactionListItem.vue:49
 #: src/components/UsdcTransactionListItem.vue:39
 #: src/components/UsdtTransactionListItem.vue:39
 msgid "expired"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:73
-#: src/components/modals/TransactionModal.vue:89
+#: src/components/modals/TransactionModal.vue:94
 msgid "Expired"
 msgstr ""
 
@@ -1181,7 +1209,7 @@ msgid "express"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:73
-#: src/components/modals/TransactionModal.vue:89
+#: src/components/modals/TransactionModal.vue:94
 msgid "Failed"
 msgstr ""
 
@@ -1242,10 +1270,10 @@ msgid "Fetching"
 msgstr ""
 
 #: src/components/BtcTransactionListItem.vue:68
-#: src/components/modals/TransactionModal.vue:221
+#: src/components/modals/TransactionModal.vue:228
 #: src/components/staking/StakingInfoPage.vue:63
 #: src/components/staking/StakingRewardsPage.vue:52
-#: src/components/TransactionListItem.vue:66
+#: src/components/TransactionListItem.vue:67
 #: src/components/UsdcTransactionListItem.vue:59
 #: src/components/UsdtTransactionListItem.vue:59
 msgid "Fiat value unavailable"
@@ -1381,8 +1409,8 @@ msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:196
 #: src/components/modals/BtcTransactionModal.vue:222
-#: src/components/modals/TransactionModal.vue:207
-#: src/components/modals/TransactionModal.vue:232
+#: src/components/modals/TransactionModal.vue:214
+#: src/components/modals/TransactionModal.vue:239
 #: src/components/modals/UsdcTransactionModal.vue:160
 #: src/components/modals/UsdcTransactionModal.vue:186
 #: src/components/modals/UsdtTransactionModal.vue:141
@@ -1396,11 +1424,11 @@ msgid "How can we help?"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:474
-#: src/components/modals/TransactionModal.vue:542
+#: src/components/modals/TransactionModal.vue:581
 #: src/components/modals/UsdcTransactionModal.vue:389
 #: src/components/modals/UsdtTransactionModal.vue:366
 #: src/composables/useBtcTransactionInfo.ts:193
-#: src/composables/useTransactionInfo.ts:193
+#: src/composables/useTransactionInfo.ts:200
 #: src/composables/useUsdcTransactionInfo.ts:148
 #: src/composables/useUsdtTransactionInfo.ts:148
 #: src/lib/DataFormatting.ts:21
@@ -1408,20 +1436,20 @@ msgid "HTLC Creation"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:474
-#: src/components/modals/TransactionModal.vue:557
-#: src/components/modals/TransactionModal.vue:563
+#: src/components/modals/TransactionModal.vue:596
+#: src/components/modals/TransactionModal.vue:602
 #: src/components/modals/UsdcTransactionModal.vue:389
 #: src/components/modals/UsdtTransactionModal.vue:366
 #: src/composables/useBtcTransactionInfo.ts:193
-#: src/composables/useTransactionInfo.ts:208
-#: src/composables/useTransactionInfo.ts:214
+#: src/composables/useTransactionInfo.ts:215
+#: src/composables/useTransactionInfo.ts:221
 #: src/composables/useUsdcTransactionInfo.ts:154
 #: src/composables/useUsdtTransactionInfo.ts:154
 msgid "HTLC Refund"
 msgstr ""
 
-#: src/components/modals/TransactionModal.vue:546
-#: src/composables/useTransactionInfo.ts:197
+#: src/components/modals/TransactionModal.vue:585
+#: src/composables/useTransactionInfo.ts:204
 #: src/composables/useUsdcTransactionInfo.ts:151
 #: src/composables/useUsdtTransactionInfo.ts:151
 msgid "HTLC Settlement"
@@ -1515,7 +1543,7 @@ msgid "Insufficient balance."
 msgstr ""
 
 #: src/components/BtcTransactionListItem.vue:48
-#: src/components/TransactionListItem.vue:49
+#: src/components/TransactionListItem.vue:50
 msgid "invalid"
 msgstr ""
 
@@ -1592,7 +1620,7 @@ msgstr ""
 msgid "Limit of copied addresses reached."
 msgstr ""
 
-#: src/components/modals/TransactionModal.vue:179
+#: src/components/modals/TransactionModal.vue:186
 msgid "Link not available in this browser"
 msgstr ""
 
@@ -1621,6 +1649,14 @@ msgstr ""
 
 #: src/components/modals/ReleaseNotesModal.vue:5
 msgid "Loading..."
+msgstr ""
+
+#: src/lib/BridgeUtils.ts:80
+msgid "Lock"
+msgstr ""
+
+#: src/lib/BridgeUtils.ts:80
+msgid "Lock for {chain}"
 msgstr ""
 
 #: src/components/staking/StakingWelcomePage.vue:12
@@ -1863,7 +1899,7 @@ msgid "Not connected to the Nimiq network yet. Wait until it is connected and tr
 msgstr ""
 
 #: src/components/BtcTransactionListItem.vue:46
-#: src/components/TransactionListItem.vue:46
+#: src/components/TransactionListItem.vue:47
 #: src/components/UsdcTransactionListItem.vue:37
 #: src/components/UsdtTransactionListItem.vue:37
 msgid "not sent"
@@ -1951,7 +1987,7 @@ msgid "Payout ready"
 msgstr ""
 
 #: src/components/BtcTransactionListItem.vue:47
-#: src/components/TransactionListItem.vue:47
+#: src/components/TransactionListItem.vue:48
 #: src/components/UsdcTransactionListItem.vue:38
 #: src/components/UsdtTransactionListItem.vue:38
 msgid "pending"
@@ -1962,7 +1998,7 @@ msgid "Pending Cashlinks"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:65
-#: src/components/modals/TransactionModal.vue:81
+#: src/components/modals/TransactionModal.vue:86
 msgid "Pending..."
 msgstr ""
 
@@ -2032,7 +2068,7 @@ msgstr ""
 msgid "PoS Testnet"
 msgstr ""
 
-#: src/composables/useTransactionInfo.ts:113
+#: src/composables/useTransactionInfo.ts:118
 msgid "Pre-staking Migration Address"
 msgstr ""
 
@@ -2111,7 +2147,7 @@ msgid "Receive NIM"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:76
-#: src/components/modals/TransactionModal.vue:92
+#: src/components/modals/TransactionModal.vue:97
 #: src/components/modals/UsdcTransactionModal.vue:68
 #: src/components/modals/UsdtTransactionModal.vue:64
 msgid "Received at {dateAndTime}"
@@ -2127,6 +2163,10 @@ msgstr ""
 
 #: src/components/swap/SwapSepaFundingInstructions.vue:17
 msgid "Recipient"
+msgstr ""
+
+#: src/components/modals/TransactionModal.vue:325
+msgid "Recipient on {chain}"
 msgstr ""
 
 #: src/components/modals/BackupModal.vue:49
@@ -2154,12 +2194,20 @@ msgid "Refresh the page to continue."
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:311
-#: src/components/modals/TransactionModal.vue:323
+#: src/components/modals/TransactionModal.vue:347
 msgid "Refund"
 msgstr ""
 
 #: src/components/swap/SwapSepaFundingInstructions.vue:72
 msgid "Regular transactions are too slow and will not process. Your bank might use another name, like ‘real-time transactions’ i.a."
+msgstr ""
+
+#: src/lib/BridgeUtils.ts:82
+msgid "Release"
+msgstr ""
+
+#: src/lib/BridgeUtils.ts:82
+msgid "Release from {chain}"
 msgstr ""
 
 #: src/components/layouts/Settings.vue:279
@@ -2450,7 +2498,7 @@ msgid "Sent {coin} {ticker} to {name}"
 msgstr ""
 
 #: src/composables/useBtcTransactionInfo.ts:178
-#: src/composables/useTransactionInfo.ts:176
+#: src/composables/useTransactionInfo.ts:183
 #: src/composables/useUsdcTransactionInfo.ts:132
 #: src/composables/useUsdtTransactionInfo.ts:128
 msgid "Sent {fromAsset} – Received {toAsset}"
@@ -2465,7 +2513,7 @@ msgid "Sent {nim} NIM to {name}"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:81
-#: src/components/modals/TransactionModal.vue:97
+#: src/components/modals/TransactionModal.vue:102
 #: src/components/modals/UsdcTransactionModal.vue:73
 #: src/components/modals/UsdtTransactionModal.vue:69
 msgid "Sent at {dateAndTime}"
@@ -2547,7 +2595,7 @@ msgstr ""
 msgid "Show Decimals"
 msgstr ""
 
-#: src/components/modals/TransactionModal.vue:177
+#: src/components/modals/TransactionModal.vue:184
 msgid "Show Link"
 msgstr ""
 
@@ -2689,11 +2737,11 @@ msgstr ""
 #. avoid displaying the proxy address until we know related peer address
 #: src/components/layouts/Sidebar.vue:144
 #: src/components/modals/BtcTransactionModal.vue:9
-#: src/components/modals/TransactionModal.vue:7
+#: src/components/modals/TransactionModal.vue:10
 #: src/components/modals/UsdcTransactionModal.vue:9
 #: src/components/modals/UsdtTransactionModal.vue:9
 #: src/composables/useBtcTransactionInfo.ts:120
-#: src/composables/useTransactionInfo.ts:118
+#: src/composables/useTransactionInfo.ts:123
 #: src/composables/useUsdcTransactionInfo.ts:97
 #: src/composables/useUsdtTransactionInfo.ts:97
 msgid "Swap"
@@ -2712,7 +2760,7 @@ msgid "Swap fee"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:12
-#: src/components/modals/TransactionModal.vue:9
+#: src/components/modals/TransactionModal.vue:12
 #: src/components/modals/UsdcTransactionModal.vue:12
 #: src/components/modals/UsdtTransactionModal.vue:12
 msgid "Swap from {address}"
@@ -2747,7 +2795,7 @@ msgid "Swap successful!"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:27
-#: src/components/modals/TransactionModal.vue:24
+#: src/components/modals/TransactionModal.vue:27
 #: src/components/modals/UsdcTransactionModal.vue:24
 #: src/components/modals/UsdtTransactionModal.vue:24
 msgid "Swap to {address}"
@@ -2840,7 +2888,7 @@ msgstr ""
 #: src/components/swap/SwapBalanceBar.vue:55
 #: src/components/UsdcAddressInfo.vue:14
 #: src/composables/useBtcTransactionInfo.ts:128
-#: src/composables/useTransactionInfo.ts:135
+#: src/composables/useTransactionInfo.ts:140
 msgid "Tether USD"
 msgstr ""
 
@@ -2950,8 +2998,8 @@ msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:198
 #: src/components/modals/BtcTransactionModal.vue:224
-#: src/components/modals/TransactionModal.vue:209
-#: src/components/modals/TransactionModal.vue:234
+#: src/components/modals/TransactionModal.vue:216
+#: src/components/modals/TransactionModal.vue:241
 #: src/components/staking/StakingRewardsPage.vue:64
 msgid "This historic value is based on an average of cross-exchange prices. It might vary due to market volatility and liquidity."
 msgstr ""
@@ -3094,14 +3142,14 @@ msgid "Total fees"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:42
-#: src/components/modals/TransactionModal.vue:55
+#: src/components/modals/TransactionModal.vue:60
 #: src/components/modals/UsdcTransactionModal.vue:40
 #: src/components/modals/UsdtTransactionModal.vue:36
 msgid "Transaction from {address}"
 msgstr ""
 
 #: src/components/modals/BtcTransactionModal.vue:48
-#: src/components/modals/TransactionModal.vue:61
+#: src/components/modals/TransactionModal.vue:66
 #: src/components/modals/UsdcTransactionModal.vue:46
 #: src/components/modals/UsdtTransactionModal.vue:42
 msgid "Transaction to {address}"
@@ -3146,7 +3194,7 @@ msgstr ""
 msgid "unavailable"
 msgstr ""
 
-#: src/composables/useTransactionInfo.ts:149
+#: src/composables/useTransactionInfo.ts:154
 msgid "Unclaimed Cashlink"
 msgstr ""
 
@@ -3224,7 +3272,7 @@ msgstr ""
 #: src/components/swap/SwapBalanceBar.vue:50
 #: src/components/UsdcAddressInfo.vue:14
 #: src/composables/useBtcTransactionInfo.ts:124
-#: src/composables/useTransactionInfo.ts:131
+#: src/composables/useTransactionInfo.ts:136
 msgid "USD Coin"
 msgstr ""
 

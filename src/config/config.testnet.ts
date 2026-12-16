@@ -13,6 +13,7 @@ export default {
     nimiqNetwork: 'devalbatross',
     nimiqSeeds: [
         '/dns4/seed1.bridge.nimiq-devnet.com/tcp/8443/wss',
+        '/dns4/seed2.bridge.nimiq-devnet.com/tcp/8443/wss',
     ],
     // Whether nimiq.watch, which provides the block explorer and the data for the history export, covers the network.
     nimiqExplorer: false,

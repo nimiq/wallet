@@ -2,6 +2,7 @@ import { nonReactive } from '@vue/composition-api';
 import Vue from 'vue';
 import { getHistoricExchangeRates, isHistorySupportedFiatCurrency } from '@nimiq/utils';
 import { createStore } from 'pinia';
+import Config from 'config';
 import { useAccountStore } from './Account';
 import { useAddressStore } from './Address';
 import { useFiatStore } from './Fiat';
@@ -792,6 +793,7 @@ export const useStakingStore = createStore({
         // fail on-chain), else a job another browser started, for which this one has no record. Never
         // throws — on any error the last answer stands and the next sync retries.
         async syncWatchtowerOperation(address: string) {
+            if (!Config.staking.enabled) return;
             if (syncingAddresses.has(address)) {
                 resyncAddresses.add(address);
                 return;

@@ -339,7 +339,7 @@
                     </template>
                 </i18n>
 
-                <BlueLink :href="blockExplorerLink" target="_blank" rel="noopener">
+                <BlueLink v-if="$config.nimiqExplorer" :href="blockExplorerLink" target="_blank" rel="noopener">
                     {{ $t('Block explorer') }}
                 </BlueLink>
             </Tooltip>

@@ -4,45 +4,54 @@ import { ENV_TEST } from '../lib/Constants';
 // Note: you'll usually want to use the reactive variant exported by useConfig instead of the plain Config, especially
 // in component templates (where the reactive config is also available as $config), computed props and watchers. Use of
 // the reactive config is not possible in Vue 2 before the composition-api plugin has been registered.
+//
+// On this branch, the testnet config is for the public devnet of the NIM bridge, which runs the albatross-next-devnet
+// branch of core-rs-albatross. Only NIM is enabled, and services that don't exist for the devnet are disabled.
 export default {
-    hubEndpoint: 'https://hub.nimiq-testnet.com',
+    hubEndpoint: 'https://hub.bridge.nimiq-testnet.com',
     environment: ENV_TEST,
+    nimiqNetwork: 'devalbatross',
     nimiqSeeds: [
-        '/dns4/seed1.pos.nimiq-testnet.com/tcp/8443/wss',
-        '/dns4/seed2.pos.nimiq-testnet.com/tcp/8443/wss',
-        '/dns4/seed3.pos.nimiq-testnet.com/tcp/8443/wss',
-        '/dns4/seed4.pos.nimiq-testnet.com/tcp/8443/wss',
+        '/dns4/seed1.bridge.nimiq-testnet.com/tcp/8443/wss',
+        '/dns4/seed2.bridge.nimiq-testnet.com/tcp/8443/wss',
+        '/dns4/seed3.bridge.nimiq-testnet.com/tcp/8443/wss',
+        '/dns4/seed4.bridge.nimiq-testnet.com/tcp/8443/wss',
     ],
+    // Whether nimiq.watch, which provides the block explorer and the data for the history export, covers the network.
+    nimiqExplorer: false,
     disableNetworkInteraction: false,
     showHelpButton: true,
-    faucetEndpoint: 'https://faucet.pos.nimiq-testnet.com',
-    reportToSentry: true,
-    enableBitcoin: true,
+    faucetEndpoint: 'https://faucet.bridge.nimiq-testnet.com',
+    reportToSentry: false,
+    enableBitcoin: false,
     pageVisibilityTxRefreshInterval: 2 * 60e3, // 2 minutes
 
     staking: {
-        prestakingStartBlock: 3_023_730,
-        prestakingEndBlock: 3_028_050,
-        transitionBlock: 3_032_010,
-        validatorsApiBase: 'https://validators-api-test.je-cf9.workers.dev',
-        validatorsPath: '/api/v1/validators',
-        stakeEventsEndpoint: 'https://v2.test.nimiqwatch.com/api/v2/staker/ADDRESS/events/restake-grouped',
-        // See https://github.com/nimiq/core-rs-albatross/blob/albatross/genesis/src/genesis/test-albatross.toml
+        // Disabled, as there is no validators API, staking events API and watchtower for the devnet.
+        enabled: false,
+        prestakingStartBlock: 0,
+        prestakingEndBlock: 0,
+        transitionBlock: 0,
+        validatorsApiBase: '',
+        validatorsPath: '',
+        stakeEventsEndpoint: '',
+        // eslint-disable-next-line max-len
+        // See https://github.com/nimiq/core-rs-albatross/blob/albatross-next-devnet/genesis/src/genesis/dev-albatross.toml
         genesis: {
-            height: 3032010,
-            date: new Date('2026-06-10T05:00:00Z'),
-            supply: 12_030_755_339_52899,
+            height: 21600,
+            date: new Date('2026-12-15T22:04:43Z'),
+            supply: 1_000_600_060_00000, // including the validator deposits
         },
     },
 
     albatrossWatchtower: {
-        endpoint: 'https://watchtower.pos.nimiq-testnet.com',
-        username: 'nimiq',
-        password: ALBATROSS_WATCHTOWER_PASSWORD_TESTNET, // injected in vue.config.js
+        endpoint: '',
+        username: '',
+        password: '',
     },
 
     polygon: {
-        enabled: true,
+        enabled: false,
         // Set a feature to true to keep it visible, but show a maintenance warning instead.
         maintenance: {
             // Sending and receiving USDC and USDT, including Moonpay
@@ -51,7 +60,7 @@ export default {
             swaps: true,
         },
         networkId: 80002,
-        rpcEndpoint: `wss://polygon-amoy.g.alchemy.com/v2/${ALCHEMY_API_KEY_TESTNET}`, // injected in vue.config.js
+        rpcEndpoint: '',
         rpcMaxBlockRange: 648_000, // 15 days - Maximum supported range by Alchemy?
         usdc_bridged: {
             tokenContract: '',
@@ -105,15 +114,15 @@ export default {
     },
 
     unstoppableDomains: {
-        // Ethereum RPC endpoint for resolving Unstoppable Domains. The API key is injected in vue.config.js.
-        ethereumRpcEndpoint: `https://eth-goerli.g.alchemy.com/v2/${ALCHEMY_ETH_API_KEY_TESTNET}`,
+        // Ethereum RPC endpoint for resolving Unstoppable Domains. Empty to not resolve domains.
+        ethereumRpcEndpoint: '',
     },
 
     fastspot: {
-        enabled: true, // Set to false to hide the swap feature.
+        enabled: false, // Set to false to hide the swap feature.
         // List all assets that are supported and not currently under maintenance. Set to an empty list to keep the swap
         // feature visible, but show a maintenance warning.
-        enabledSwapAssets: [SwapAsset.NIM, SwapAsset.BTC] as SwapAsset[],
+        enabledSwapAssets: [] as SwapAsset[],
         apiEndpoint: 'https://api.test.fastspot.io/fast/v1',
         // This is a publishable key
         apiKey: 'd011aeea-41cf-4c05-a31d-436495bed9b7',
@@ -171,7 +180,7 @@ export default {
     },
 
     coinify: {
-        enabled: true,
+        enabled: false,
         widgetUrl: 'https://trade-ui.sandbox.coinify.com',
         partnerId: '39f9f437-44b7-4a8b-a858-f512d14ec9c5', // sandbox partner ID
     },

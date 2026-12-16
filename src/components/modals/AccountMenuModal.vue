@@ -25,7 +25,7 @@
                 <ChangePasswordIcon/>{{ $t('Change password') }}
             </button>
 
-            <button
+            <button v-if="$config.nimiqExplorer"
                 class="item reset flex-row"
                 @mousedown="$router.push({
                     name: RouteName.ExportHistory, params: { type: 'account' },

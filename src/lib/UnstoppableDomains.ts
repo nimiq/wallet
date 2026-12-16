@@ -52,6 +52,7 @@ async function getResolver() {
 }
 
 export function isValidDomain(domain: string): boolean {
+    if (!config.unstoppableDomains.ethereumRpcEndpoint) return false;
     const parts = domain.split('.');
     return parts.length === 2 && SUPPORTED_TLDS.includes(parts[1]);
 }

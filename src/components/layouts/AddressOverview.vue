@@ -39,7 +39,7 @@
                         >
                             <RefreshIcon/>{{ $t('Rescan') }}
                         </button>
-                        <button
+                        <button v-if="$config.nimiqExplorer"
                             class="reset flex-row"
                             @pointerdown="$router.push({
                                 name: RouteName.ExportHistory, params: { type: address } }
@@ -86,7 +86,7 @@
                             >
                                 <RefreshIcon/>{{ $t('Rescan') }}
                             </button>
-                            <button
+                            <button v-if="$config.nimiqExplorer"
                                 class="reset flex-row"
                                 @pointerdown="$router.push(
                                     { name: RouteName.ExportHistory, params: { type: 'address'}}
@@ -463,6 +463,8 @@ export default defineComponent({
         }
 
         const showStakingButton = computed(() => {
+            if (!config.staking.enabled) return false;
+
             // Only NIM can be staked
             if (activeCurrency.value !== CryptoCurrency.NIM) return false;
 

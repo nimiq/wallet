@@ -7,12 +7,15 @@ import { ENV_DEV } from '../lib/Constants';
 export default {
     hubEndpoint: `${window.location.protocol}//${window.location.hostname}:8080`,
     environment: ENV_DEV,
+    nimiqNetwork: 'testalbatross',
     nimiqSeeds: [
         '/dns4/seed1.pos.nimiq-testnet.com/tcp/8443/wss',
         '/dns4/seed2.pos.nimiq-testnet.com/tcp/8443/wss',
         '/dns4/seed3.pos.nimiq-testnet.com/tcp/8443/wss',
         '/dns4/seed4.pos.nimiq-testnet.com/tcp/8443/wss',
     ],
+    // Whether nimiq.watch, which provides the block explorer and the data for the history export, covers the network.
+    nimiqExplorer: true,
     disableNetworkInteraction: false,
     showHelpButton: true,
     faucetEndpoint: 'https://faucet.pos.nimiq-testnet.com',
@@ -21,6 +24,7 @@ export default {
     pageVisibilityTxRefreshInterval: 1 * 60e3, // 1 minute
 
     staking: {
+        enabled: true,
         // The block heights determining the on-chain pre-staking window. All transactions inside this window count
         // for pre-staking.
         prestakingStartBlock: 3_023_730,

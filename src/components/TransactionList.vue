@@ -54,12 +54,12 @@
                 <div class="after-first-tx">
                     <h1 class="nq-h1">{{ $t('Congrats') }} 🎉</h1>
                     <h1 class="nq-h1">{{ $t('You now own crypto!') }}</h1>
-                    <i18n path="Invite a friend with a {cashlink} or buy more here in the wallet."
+                    <i18n v-if="canBuy" path="Invite a friend with a {cashlink} or buy more here in the wallet."
                         tag="p" class="nq-text"
                     >
                         <a slot="cashlink" href="#cashlink" @click.prevent="onCreateCashlink">{{ $t('Cashlink') }}</a>
                     </i18n>
-                    <router-link to="buy" class="nq-button light-blue">
+                    <router-link v-if="canBuy" to="buy" class="nq-button light-blue">
                         {{ $t('Buy NIM') }}
                     </router-link>
                 </div>
@@ -138,6 +138,11 @@ export default defineComponent({
         // Does not need to be reactive, as the environment doesn't change during runtime.
         const isMainnet = config.environment === ENV_MAIN;
 
+        const canBuy = computed(() => config.fastspot.enabled
+            || config.moonpay.enabled
+            || config.simplex.enabled
+            || config.coinify.enabled);
+
         function onCreateCashlink() {
             createCashlink(activeAddress.value!, activeAddressInfo.value!.balance || undefined);
         }
@@ -208,6 +213,7 @@ export default defineComponent({
             isFetchingTxHistory,
             hasFetchedAddress,
             isMainnet,
+            canBuy,
             unclaimedCashlinkTxs,
             onCreateCashlink,
             scroller,

@@ -28,11 +28,11 @@ export async function getNetworkClient() {
 
     // eslint-disable-next-line no-async-promise-executor
     clientPromise = clientPromise || (async () => {
-        // Note: we don't need to reset clientPromise on changes to the config because we only use config.environment
+        // Note: we don't need to reset clientPromise on changes to the config because we only use config.nimiqNetwork
         // which never changes at runtime. Changing config.nimiqSeeds at runtime is not supported.
         const { ClientConfiguration, Client } = await import('@nimiq/core');
         const clientConfig = new ClientConfiguration();
-        clientConfig.network(config.environment === ENV_MAIN ? 'mainalbatross' : 'testalbatross');
+        clientConfig.network(config.nimiqNetwork);
         clientConfig.seedNodes(config.nimiqSeeds);
         clientConfig.syncMode('pico');
         clientConfig.logLevel('debug');
@@ -197,6 +197,7 @@ export async function launchNetwork() {
         currentFetchAddress = activeAddress;
         const fetchAddress = activeAddress; // Capture for closure
         const { config } = useConfig();
+        if (!config.staking.enabled) return;
         const endpoint = config.staking.stakeEventsEndpoint;
         // TODO fetch only the data we're missing
         // eslint-disable-next-line prefer-template
@@ -375,6 +376,7 @@ export async function launchNetwork() {
     // Update validator API data on launch
     (async () => {
         const { config } = useConfig();
+        if (!config.staking.enabled) return;
         const url = `${config.staking.validatorsApiBase}${config.staking.validatorsPath}?only-known=true`;
         const apiValidators = await retry(() => fetch(url))
             .then((res) => res.json()).catch(() => []) as ApiValidator[];

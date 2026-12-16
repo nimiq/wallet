@@ -7,6 +7,7 @@ import { ENV_MAIN } from '../lib/Constants';
 export default {
     hubEndpoint: 'https://hub.nimiq.com',
     environment: ENV_MAIN,
+    nimiqNetwork: 'mainalbatross',
     nimiqSeeds: [
         '/dns4/aurora.seed.nimiq.com/tcp/443/wss',
         '/dns4/catalyst.seed.nimiq.network/tcp/443/wss',
@@ -23,6 +24,8 @@ export default {
         '/dns4/vortex.seed.nimiq.cloud/tcp/443/wss',
         '/dns4/zenith.seed.nimiq.systems/tcp/443/wss',
     ],
+    // Whether nimiq.watch, which provides the block explorer and the data for the history export, covers the network.
+    nimiqExplorer: true,
     disableNetworkInteraction: false,
     showHelpButton: true,
     faucetEndpoint: '',
@@ -31,6 +34,7 @@ export default {
     pageVisibilityTxRefreshInterval: 5 * 60e3, // 5 minutes
 
     staking: {
+        enabled: true,
         // The block heights determining the on-chain pre-staking window. All transactions inside this window count
         // for pre-staking.
         prestakingStartBlock: 3_392_200, // 2024-10-06T02:53:18Z

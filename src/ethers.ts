@@ -1,8 +1,8 @@
 /* eslint-disable no-console */
-import { ref, watch } from '@vue/composition-api';
+import { ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
 import type { BigNumber, Contract, ethers, Event, EventFilter, providers } from 'ethers';
 import type { Result } from 'ethers/lib/utils';
-// eslint-disable-next-line import/no-extraneous-dependencies
 import type { Block, Log, TransactionReceipt } from '@ethersproject/abstract-provider';
 import type { TransferRequest } from '@nimiq/gasless-sdk/core';
 import { PolygonAddressInfo, usePolygonAddressStore } from './stores/PolygonAddress';
@@ -50,9 +50,9 @@ export interface PolygonClient {
 }
 
 function consensusEstablishedHandler(height: number) {
-    usePolygonNetworkStore().state.outdatedHeight = height;
+    usePolygonNetworkStore().$state.outdatedHeight = height;
     console.log('Polygon connection established');
-    usePolygonNetworkStore().state.consensus = 'established';
+    usePolygonNetworkStore().$state.consensus = 'established';
 }
 
 let isLaunched = false;
@@ -94,7 +94,7 @@ export async function getPolygonClient(): Promise<PolygonClient> {
         if (!unwatchGetPolygonClientConfig) return;
         unwatchGetPolygonClientConfig();
         unwatchGetPolygonClientConfig = null;
-    }, { lazy: true });
+    });
 
     let provider: providers.BaseProvider;
     const ethers = await loadEthersLibrary();
@@ -112,10 +112,10 @@ export async function getPolygonClient(): Promise<PolygonClient> {
         });
         socket.addEventListener('down', () => {
             console.log('Polygon connection lost');
-            usePolygonNetworkStore().state.consensus = 'connecting';
+            usePolygonNetworkStore().$state.consensus = 'connecting';
         });
         socket.addEventListener('reopen', async () => {
-            usePolygonNetworkStore().state.consensus = 'syncing';
+            usePolygonNetworkStore().$state.consensus = 'syncing';
             const client = await getPolygonClient();
             client.provider.once('block', consensusEstablishedHandler);
         });
@@ -292,7 +292,7 @@ export async function safeQueryFilter(
     while (currentEnd <= toBlock) {
         // Attempt to fetch logs in the current range.
         // Reduce the window size until it no longer exceeds alchemy's limits.
-        while (true) { // eslint-disable-line no-constant-condition
+        while (true) {
             try {
                 // eslint-disable-next-line no-await-in-loop
                 const eventsChunk = await contract.queryFilter(event, currentStart, currentEnd);
@@ -381,7 +381,7 @@ async function usdcTransactionListener(from: string, to: string, value: BigNumbe
     if (!usdcBridgedBalances.has(from) && !usdcBridgedBalances.has(to)) return;
     if (value.isZero()) return; // Ignore address poisoning scam transactions
 
-    const { state: usdcTransactions$, addTransactions } = useUsdcTransactionsStore();
+    const { $state: usdcTransactions$, addTransactions } = useUsdcTransactionsStore();
 
     const { config } = useConfig();
 
@@ -431,7 +431,7 @@ async function usdtTransactionListener(from: string, to: string, value: BigNumbe
     if (!usdtBridgedBalances.has(from) && !usdtBridgedBalances.has(to)) return;
     if (value.isZero()) return; // Ignore address poisoning scam transactions
 
-    const { state: usdtTransactions$, addTransactions } = useUsdtTransactionsStore();
+    const { $state: usdtTransactions$, addTransactions } = useUsdtTransactionsStore();
 
     const { config } = useConfig();
 
@@ -470,7 +470,7 @@ export async function launchPolygon() {
     if (isLaunched) return;
     isLaunched = true;
 
-    const { state: network$ } = usePolygonNetworkStore();
+    const { $state: network$ } = usePolygonNetworkStore();
     const usdcTransactionsStore = useUsdcTransactionsStore();
     const usdtTransactionsStore = useUsdtTransactionsStore();
     const { config } = useConfig();
@@ -478,11 +478,11 @@ export async function launchPolygon() {
     // Subscribe to new addresses (for balance updates and transactions)
     // Also remove logged out addresses from fetched (so that they get fetched on next login)
     const addressStore = usePolygonAddressStore();
-    watch(addressStore.addressInfo, () => {
+    watch(() => addressStore.addressInfo, () => {
         const newAddresses: string[] = [];
         const removedAddresses = new Set(subscribedAddresses);
 
-        for (const address of Object.keys(addressStore.state.addressInfos)) {
+        for (const address of Object.keys(addressStore.$state.addressInfos)) {
             if (subscribedAddresses.has(address)) {
                 removedAddresses.delete(address);
                 continue;
@@ -508,11 +508,12 @@ export async function launchPolygon() {
 
         console.debug('Subscribing to Polygon addresses', newAddresses);
         subscribe(newAddresses);
-    });
+    }, { immediate: true });
 
     // Auto-detect stablecoin from balances and transactions
-    const { stablecoin, setStablecoin } = useAccountSettingsStore();
-    watch(addressStore.addressInfo, (ai) => {
+    const { stablecoin } = storeToRefs(useAccountSettingsStore());
+    const { setStablecoin } = useAccountSettingsStore();
+    watch(() => addressStore.addressInfo, (ai) => {
         if (!ai || stablecoin.value) {
             return;
         }
@@ -534,17 +535,17 @@ export async function launchPolygon() {
                 setStablecoin(CryptoCurrency.USDT);
             }
         }
-    });
+    }, { immediate: true });
 
     watch(() => [
-        usdcTransactionsStore.state.transactions,
-        usdtTransactionsStore.state.transactions,
+        usdcTransactionsStore.$state.transactions,
+        usdtTransactionsStore.$state.transactions,
     ], ([usdcTxs, usdtTxs]) => {
-        if (stablecoin.value || !addressStore.addressInfo.value) {
+        if (stablecoin.value || !addressStore.addressInfo) {
             return;
         }
 
-        const ai = addressStore.addressInfo.value;
+        const ai = addressStore.addressInfo;
 
         // Check transaction history
         const latestUsdcTx = Object.values(usdcTxs)
@@ -561,12 +562,12 @@ export async function launchPolygon() {
             && (!latestUsdcTx || (latestUsdtTx.timestamp || Infinity) > (latestUsdcTx.timestamp || Infinity))) {
             setStablecoin(CryptoCurrency.USDT);
         }
-    });
+    }, { immediate: true });
 
     // Fetch transactions for active address
     const usdcBridgedTxFetchTrigger = ref(0);
     watch([
-        addressStore.addressInfo,
+        () => addressStore.addressInfo,
         usdcBridgedTxFetchTrigger,
         () => config.polygon,
     ], async ([
@@ -581,7 +582,7 @@ export async function launchPolygon() {
 
         console.debug('Scheduling bridged USDC transaction fetch for', address);
 
-        const knownTxs = Object.values(usdcTransactionsStore.state.transactions)
+        const knownTxs = Object.values(usdcTransactionsStore.$state.transactions)
             .filter((tx) => (!tx.token || tx.token === config.polygon.usdc_bridged.tokenContract)
                 && (tx.sender === address || tx.recipient === address));
         const lastConfirmedHeight = knownTxs
@@ -863,11 +864,11 @@ export async function launchPolygon() {
                 fetchedUsdcBridgedAddresses.delete(address);
             })
             .then(() => network$.fetchingUsdcTxHistory--);
-    });
+    }, { immediate: true });
 
     const usdcTxFetchTrigger = ref(0);
     watch([
-        addressStore.addressInfo,
+        () => addressStore.addressInfo,
         usdcTxFetchTrigger,
         () => config.polygon,
     ], async ([
@@ -880,7 +881,7 @@ export async function launchPolygon() {
 
         console.debug('Scheduling native USDC transaction fetch for', address);
 
-        const knownTxs = Object.values(usdcTransactionsStore.state.transactions)
+        const knownTxs = Object.values(usdcTransactionsStore.$state.transactions)
             .filter((tx) => tx.token === config.polygon.usdc.tokenContract
                 && (tx.sender === address || tx.recipient === address));
         const lastConfirmedHeight = knownTxs
@@ -1120,12 +1121,12 @@ export async function launchPolygon() {
                 fetchedUsdcAddresses.delete(address);
             })
             .then(() => network$.fetchingUsdcTxHistory--);
-    });
+    }, { immediate: true });
 
     // Fetch transactions for active address
     const usdtBridgedTxFetchTrigger = ref(0);
     watch([
-        addressStore.addressInfo,
+        () => addressStore.addressInfo,
         usdtBridgedTxFetchTrigger,
         () => config.polygon,
     ], async ([
@@ -1138,7 +1139,7 @@ export async function launchPolygon() {
 
         console.debug('Scheduling bridged USDT transaction fetch for', address);
 
-        const knownTxs = Object.values(usdtTransactionsStore.state.transactions)
+        const knownTxs = Object.values(usdtTransactionsStore.$state.transactions)
             .filter((tx) => (!tx.token || tx.token === config.polygon.usdt_bridged.tokenContract)
                 && (tx.sender === address || tx.recipient === address));
         const lastConfirmedHeight = knownTxs
@@ -1384,7 +1385,7 @@ export async function launchPolygon() {
                 fetchedUsdtBridgedAddresses.delete(address);
             })
             .then(() => network$.fetchingUsdtTxHistory--);
-    });
+    }, { immediate: true });
 }
 
 function logAndBlockToPlain(
@@ -1588,7 +1589,7 @@ export const POLYGON_BLOCKS_PER_MINUTE = 60 / 2;
 export async function getPolygonBlockNumber() {
     const client = await getPolygonClient();
     const blockNumber = await client.provider.getBlockNumber();
-    usePolygonNetworkStore().state.outdatedHeight = blockNumber;
+    usePolygonNetworkStore().$state.outdatedHeight = blockNumber;
     return blockNumber;
 }
 

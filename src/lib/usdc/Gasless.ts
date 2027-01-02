@@ -218,7 +218,6 @@ let viemClient: Client | null = null;
 /** A viem client for the SDK's outcome check, on top of the Wallet's ethers provider. */
 async function getViemClient(): Promise<Client> {
     if (viemClient) return viemClient;
-    // eslint-disable-next-line import/no-unresolved, import/extensions
     const { createClient, custom } = await import(/* webpackChunkName: "gasless-sdk" */ 'viem');
     viemClient = createClient({
         transport: custom({
@@ -331,7 +330,7 @@ async function decidePayment(payment: GaslessPayment, timeoutMs?: number): Promi
         if (tx) tokenTransactionsStore(tx.token!).addTransactions([tx]);
     } else if (outcome.status === 'expired') {
         // Only this version expired. If a later version of the payment was signed meanwhile, its own check decides.
-        const stored = store.state.payments[gaslessPaymentKey(latest.request)];
+        const stored = store.$state.payments[gaslessPaymentKey(latest.request)];
         if (stored && stored.id !== payment.id) return null;
         // No version can execute anymore, and the nonce is still unused: the next payment takes it again.
         store.settle(latest.request, nonce);
@@ -345,7 +344,7 @@ async function decidePayment(payment: GaslessPayment, timeoutMs?: number): Promi
 const settling = new Set<string>();
 function settleInBackground(request: Pick<TransferRequest, 'from' | 'relay' | 'nonce'>) {
     const store = useGaslessPaymentsStore();
-    const payment = store.state.payments[gaslessPaymentKey(request)];
+    const payment = store.$state.payments[gaslessPaymentKey(request)];
     if (!payment || settling.has(payment.id)) return;
     if (!getGaslessDeploymentOfRelay(payment.latest.request.relay)) {
         // Its outcome cannot be checked anymore. A deployment is only removed from the config long after the deadlines
@@ -365,7 +364,7 @@ let resumed = false;
 export function resumePendingGaslessPayments() {
     if (resumed || !isGaslessTransferConfigured()) return;
     resumed = true;
-    for (const payment of Object.values(useGaslessPaymentsStore().state.payments)) {
+    for (const payment of Object.values(useGaslessPaymentsStore().$state.payments)) {
         settleInBackground(payment.latest.request);
     }
 }
@@ -441,7 +440,7 @@ export async function sendGaslessTransfer({ token, to, amount, recipientLabel, q
     sign: (request: Omit<SignPolygonGaslessTransferRequest, 'appName'>)
         => Promise<SignedPolygonGaslessTransfer | null | void>,
 }): Promise<Transaction | null> {
-    const addressInfo = usePolygonAddressStore().addressInfo.value;
+    const { addressInfo } = usePolygonAddressStore();
     if (!addressInfo) throw new Error('No active Polygon address');
     const from = addressInfo.address;
 
@@ -462,7 +461,7 @@ export async function sendGaslessTransfer({ token, to, amount, recipientLabel, q
         && core.sameAddress(latest.request.to, to)
         && (status !== GaslessPaymentStatus.SUBMITTED
             || (!!corrects && gaslessPaymentKey(corrects) === gaslessPaymentKey(latest.request)));
-    const getSenderPayments = () => Object.values(store.state.payments)
+    const getSenderPayments = () => Object.values(store.$state.payments)
         .filter(({ latest }) => core.sameAddress(latest.request.from, from));
 
     // Open payments on earlier deployments, signed before the switch to the current one. Their intent nonces are
@@ -523,7 +522,7 @@ export async function sendGaslessTransfer({ token, to, amount, recipientLabel, q
             null,
         );
     }
-    const minNonce = store.state.minNonces[gaslessSenderKey(deployment.transferContract, from)];
+    const minNonce = store.$state.minNonces[gaslessSenderKey(deployment.transferContract, from)];
     if (!corrects && nonce < BigInt(minNonce || '0')) {
         // An RPC node behind the chain could hand out a nonce that an earlier payment used
         throw new GaslessTransferError('The Polygon network is not up to date. Please try again shortly.', null);

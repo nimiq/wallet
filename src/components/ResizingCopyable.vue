@@ -14,6 +14,7 @@
 <script lang="ts">
 import { defineComponent, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Copyable } from '@nimiq/vue-components';
+import { nextTick } from '@/lib/nextTick';
 
 export default defineComponent({
     props: {
@@ -25,6 +26,8 @@ export default defineComponent({
         const addressFontSizeScaleFactor = ref(1);
 
         async function updateAddressFontSizeScaleFactor() {
+            // Await the updated DOM, as watchers on props run before the re-render in Vue 2.7, even with flush: 'post'.
+            await nextTick();
             if (!copyable$.value || !widthFinder$.value) return;
 
             const style = window.getComputedStyle(copyable$.value.$el.children[1]);
@@ -41,7 +44,7 @@ export default defineComponent({
             updateAddressFontSizeScaleFactor();
             window.addEventListener('resize', updateAddressFontSizeScaleFactor);
         });
-        watch(() => props.text, updateAddressFontSizeScaleFactor, { flush: 'post' });
+        watch(() => props.text, updateAddressFontSizeScaleFactor);
         onUnmounted(() => {
             window.removeEventListener('resize', updateAddressFontSizeScaleFactor);
         });

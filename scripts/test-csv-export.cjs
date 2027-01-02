@@ -44,7 +44,7 @@ function harness(t, options = {}) {
             return options.lookup ? options.lookup(hash) : nimTx(hash);
         },
     };
-    const emptyStore = () => ({ state: { transactions: {} } });
+    const emptyStore = () => ({ $state: { transactions: {} } });
     const imports = {
         'promise.allsettled': { shim() {} },
         '@nimiq/utils': { isHistorySupportedFiatCurrency: () => true, CurrencyInfo: class { decimals = 2; } },
@@ -54,7 +54,7 @@ function harness(t, options = {}) {
         '../../stores/Transactions': {
             toSecs: (n) => n > 1e12 ? n / 1000 : n,
             toMs: (n) => n < 1e12 ? n * 1000 : n,
-            useTransactionsStore: () => ({ state, addTransactions: (txs) => {
+            useTransactionsStore: () => ({ $state: state, addTransactions: (txs) => {
                 txs.forEach((tx) => { state.transactions[tx.transactionHash] = tx; });
                 options.onAdd?.(state);
             } }),
@@ -62,19 +62,19 @@ function harness(t, options = {}) {
         '../../stores/BtcTransactions': { useBtcTransactionsStore: emptyStore },
         '../../stores/UsdcTransactions': { useUsdcTransactionsStore: emptyStore },
         '../../stores/UsdtTransactions': { useUsdtTransactionsStore: emptyStore },
-        '../../stores/Fiat': { useFiatStore: () => ({ state: { currency: 'usd' } }) },
+        '../../stores/Fiat': { useFiatStore: () => ({ $state: { currency: 'usd' } }) },
         '../../composables/useConfig': { useConfig: () => ({ config: { environment: 'main' } }) },
         '../Constants': { FiatCurrency: { USD: 'usd' }, ENV_MAIN: 'main' },
-        '../../stores/Address': { useAddressStore: () => ({ state: { addressInfos: { own: { label: 'Test' } } } }) },
-        '../../stores/Proxy': { useProxyStore: () => ({ state: { hubCashlinks: {} } }) },
-        '../../stores/Swaps': { useSwapsStore: () => ({ getSwapByTransactionHash: { value: () => options.swap } }) },
+        '../../stores/Address': { useAddressStore: () => ({ $state: { addressInfos: { own: { label: 'Test' } } } }) },
+        '../../stores/Proxy': { useProxyStore: () => ({ $state: { hubCashlinks: {} } }) },
+        '../../stores/Swaps': { useSwapsStore: () => ({ getSwapByTransactionHash: () => options.swap }) },
         '../DataFormatting': { parseData: () => 'Test message' },
         '../ProxyDetection': { isProxyData: () => false, ProxyType: {} },
         '../../stores/Account': { useAccountStore: () => ({
-            state: { accountInfos: { test: { label: 'Test', addresses: ['own'] } } },
-            activeAccountInfo: { value: {
+            $state: { accountInfos: { test: { label: 'Test', addresses: ['own'] } } },
+            activeAccountInfo: {
                 addresses: ['own'], btcAddresses: { internal: [], external: [] }, label: 'Test',
-            } },
+            },
         }) },
         './TransactionExport': { ExportFormat: { GENERIC: 'generic', BLOCKPIT: 'blockpit' } },
     };
@@ -109,7 +109,10 @@ function harness(t, options = {}) {
     imports['./BlockpitAppFormat'] = load('src/lib/export/BlockpitAppFormat.ts');
     const exporter = load('src/lib/export/TransactionExport.ts');
     Object.assign(imports, {
-        '@vue/composition-api': { defineComponent: (v) => v, ref: (value) => ({ value }) },
+        vue: { defineComponent: (v) => v, ref: (value) => ({ value }) },
+        pinia: { storeToRefs: (store) => Object.fromEntries(
+            Object.entries(store).map(([key, value]) => [key, { value }]),
+        ) },
         '@nimiq/vue-components': {},
         '@/lib/useI18n': { useI18n: () => ({ $t: (v) => v }) },
         '../../lib/export/TransactionExport': exporter,
